@@ -1,6 +1,10 @@
 /**
  * sync-equipo-comercial-crm.js
  *
+ * Versión MANUAL (con vista previa) de la sincronización nocturna. La que corre cada
+ * noche es src/lib/sync-equipo-comercial-crm.ts (cron sync-equipo-comercial-crm,
+ * 07:00 UTC); si se cambia una regla, cambiarla en los dos.
+ *
  * Actualiza las fichas de los comerciales (EQUIPO_COMERCIAL) con lo que hoy dice el CRM
  * (cluster lgs-crm-db, base defaultdb, tabla "User"), emparejando por correo:
  *

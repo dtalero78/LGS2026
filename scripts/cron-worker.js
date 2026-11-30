@@ -15,6 +15,8 @@
  *   normaliza PEOPLE.nombreCompleto (contratos nuevos + desincronizados)
  * - papelera-libro: Diariamente a las 01:00 Colombia (06:00 UTC) — Papelera del Libro de
  *   Producción (devuelve, envía a los 15 días en Por resolver y borra a los 30 en la papelera)
+ * - sync-equipo-comercial-crm: Diariamente a las 02:00 Colombia (07:00 UTC) — filial y
+ *   escala de las fichas de los comerciales desde el CRM (el CRM manda)
  * - sync-guias-kids: Cada 15 minutos — usuario, clave y ficha de las guías de KIDS
  *   se reflejan en LGS (USUARIOS_ROLES + ADVISORS)
  * - sence-envio-avance: Diariamente a las 23:00 hora Chile (America/Santiago),
@@ -216,6 +218,25 @@ async function executePapeleraLibro() {
 }
 
 /**
+ * Fichas de los comerciales ← CRM (filial y escala; el CRM manda)
+ */
+async function executeSyncEquipoComercialCrm() {
+  const timestamp = getLocalTimestamp();
+  console.log(`\n[${timestamp}] Ejecutando sync-equipo-comercial-crm...`);
+  try {
+    const response = await fetch(`${NEXTAUTH_URL}/api/cron/sync-equipo-comercial-crm`, {
+      method: 'GET',
+      headers: { 'Authorization': `Bearer ${CRON_SECRET}`, 'Content-Type': 'application/json' }
+    });
+    const data = await response.json();
+    if (response.ok && data.success) console.log(`[${timestamp}] Completado: ${data.message}`);
+    else console.error(`[${timestamp}] Error: ${data.details || data.error || 'Unknown error'}`);
+  } catch (error) {
+    console.error(`[${timestamp}] Error de conexion:`, error.message);
+  }
+}
+
+/**
  * Guías de KIDS → LGS (usuario, clave cifrada, estado y ficha)
  */
 async function executeSyncGuiasKids() {
@@ -301,6 +322,12 @@ cron.schedule('0 6 * * *', executePapeleraLibro, {
   timezone: 'UTC'
 });
 
+// Fichas de los comerciales ← CRM: Diariamente a las 07:00 UTC (02:00 Colombia)
+cron.schedule('0 7 * * *', executeSyncEquipoComercialCrm, {
+  scheduled: true,
+  timezone: 'UTC'
+});
+
 // Guías de KIDS → LGS: cada 15 minutos
 cron.schedule('*/15 * * * *', executeSyncGuiasKids, {
   scheduled: true,
@@ -327,6 +354,7 @@ console.log('   - reactivate-onhold: Diariamente a las 03:00 UTC (10:00 PM Colom
 console.log('   - expire-contracts: Diariamente a las 04:00 UTC (11:00 PM Colombia)');
 console.log('   - sync-nombrecompleto: Diariamente a las 05:00 UTC (00:00 Colombia)');
 console.log('   - papelera-libro: Diariamente a las 06:00 UTC (01:00 Colombia)');
+console.log('   - sync-equipo-comercial-crm: Diariamente a las 07:00 UTC (02:00 Colombia)');
 console.log('   - sync-guias-kids: Cada 15 minutos');
 console.log(`   - sence-envio-avance: Diariamente a las 23:00 hora Chile (America/Santiago) [${SENCE_CRON_ENABLED ? 'ACTIVO' : 'SILENCIADO via SENCE_CRON_ENABLED=false'}]`);
 
