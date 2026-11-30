@@ -11,6 +11,7 @@ import { resolveRealizadoPor, diasDesdeBase, VENTANA_COMERCIAL_DIAS } from '@/li
 import { asignarPagos, simularPago, montoDe } from '@/lib/cuotas-pagos'
 import RecibosDobles, { type ReciboArchivo, sumaLeida, fmtPesos, recibosAdjuntos } from '@/components/common/RecibosDobles'
 import { MAX_RECIBOS, MIN_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibos-multiples'
+import { prepararRecibo } from '@/lib/comprimir-recibo'
 
 interface PagoTitularWizardProps {
   isOpen: boolean
@@ -488,9 +489,10 @@ export default function PagoTitularWizard({
       .then((d: any) => setReciboActivo(!!d?.active)).catch(() => {})
   }, [])
 
-  const leerReciboArchivo = async (file: File) => {
+  const leerReciboArchivo = async (original: File) => {
     setReciboLeyendo(true)
     try {
+      const file = await prepararRecibo(original)
       const fd = new FormData(); fd.append('file', file)
       const up = await fetch(`/api/contracts/${titular._id}/upload-url`, { method: 'POST', body: fd })
       if (!up.ok) { const e = await up.json().catch(() => ({} as any)); throw new Error(e.details || e.error || `Error ${up.status}`) }

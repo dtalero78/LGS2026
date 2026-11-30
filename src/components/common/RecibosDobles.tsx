@@ -14,6 +14,7 @@ import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { api } from '@/hooks/use-api'
 import { MAX_RECIBOS, MIN_RECIBOS } from '@/lib/recibos-multiples'
+import { prepararRecibo } from '@/lib/comprimir-recibo'
 
 export interface ReciboArchivo {
   url: string
@@ -62,8 +63,9 @@ export default function RecibosDobles({ carpetaId, recibos, onChange, leerConIA,
   actual.current = recibos
   const emitir = (n: (ReciboArchivo | null)[]) => { actual.current = n; onChange(n) }
 
-  const subirArchivo = async (indice: number, file: File): Promise<ReciboArchivo | null> => {
+  const subirArchivo = async (indice: number, original: File): Promise<ReciboArchivo | null> => {
     try {
+      const file = await prepararRecibo(original)
       const fd = new FormData(); fd.append('file', file)
       const up = await fetch(`/api/contracts/${carpetaId}/upload-url`, { method: 'POST', body: fd })
       if (!up.ok) { const e = await up.json().catch(() => ({} as any)); throw new Error(e.details || e.error || `Error ${up.status}`) }

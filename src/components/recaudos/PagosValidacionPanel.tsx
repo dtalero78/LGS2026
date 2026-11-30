@@ -31,6 +31,7 @@ import { exportToExcel } from '@/lib/export-excel'
 import AjustesRecaudosPanel from './AjustesRecaudosPanel'
 import RecibosDobles, { type ReciboArchivo, sumaLeida, fmtPesos, recibosAdjuntos } from '@/components/common/RecibosDobles'
 import { MAX_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibos-multiples'
+import { prepararRecibo } from '@/lib/comprimir-recibo'
 
 interface DocAdjunto { url: string; nombre?: string | null; tipo?: string | null; fechaSubida?: string | null }
 
@@ -515,10 +516,11 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       titular: `${p.titular_primerNombre} ${p.titular_primerApellido}`.trim(),
     })
   }
-  const subirReciboArchivo = async (file: File) => {
+  const subirReciboArchivo = async (original: File) => {
     if (!reciboModal) return
     setReciboSubiendo(true)
     try {
+      const file = await prepararRecibo(original)
       const fd = new FormData(); fd.append('file', file)
       const res = await fetch(`/api/contracts/${reciboModal.idPeople}/upload-url`, { method: 'POST', body: fd })
       if (!res.ok) { const e = await res.json().catch(() => ({} as any)); throw new Error(e.details || e.error || `Error ${res.status}`) }

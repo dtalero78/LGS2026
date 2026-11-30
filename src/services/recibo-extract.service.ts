@@ -144,7 +144,9 @@ export async function extraerReciboDesdeUrl(url: string): Promise<ReciboExtraido
   const r = await fetch(url);
   if (!r.ok) throw new ValidationError(`No se pudo descargar el recibo (${r.status}).`);
   const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length > 8 * 1024 * 1024) throw new ValidationError('El recibo supera el tamaño máximo (8MB).');
+  if (buf.length > 8 * 1024 * 1024) {
+    throw new ValidationError(`El recibo pesa ${(buf.length / 1024 / 1024).toFixed(1)} MB (máximo 8 MB). Súbalo como captura de pantalla (JPG/PNG) o comprima el PDF.`);
+  }
   return callOpenAI(archivoComoContenidoIA(buf, r.headers.get('content-type'), url));
 }
 

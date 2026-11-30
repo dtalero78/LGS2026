@@ -7,6 +7,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { PersonPermission } from '@/types/permissions'
 import RecibosDobles, { type ReciboArchivo, fmtPesos, recibosAdjuntos, sumaLeida } from '@/components/common/RecibosDobles'
 import { MAX_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibos-multiples'
+import { prepararRecibo } from '@/lib/comprimir-recibo'
 
 // Detecta si un archivo es imagen (por su mime o su extensión en la URL).
 function esImagen(tipo?: string, url?: string): boolean {
@@ -94,9 +95,10 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
     } catch { toast.error('No se pudo eliminar') }
   }
 
-  const uploadRecibo = async (file: File) => {
+  const uploadRecibo = async (original: File) => {
     setUploadingRecibo(true)
     try {
+      const file = await prepararRecibo(original)
       const fd = new FormData(); fd.append('file', file)
       const up = await fetch(`/api/contracts/${personId}/upload-url`, { method: 'POST', body: fd })
       if (!up.ok) { const e = await up.json().catch(() => ({})); throw new Error(e.error || `Error ${up.status}`) }

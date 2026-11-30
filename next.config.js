@@ -36,6 +36,10 @@ const nextConfig = {
       loader: 'ignore-loader'
     })
 
+    // pdfjs-dist (conversión de recibos PDF a imagen en el navegador) trae un
+    // require opcional de 'canvas' (solo Node) que webpack no debe resolver.
+    config.resolve.alias = { ...config.resolve.alias, canvas: false }
+
     // Fix for potential node modules issues
     if (!isServer) {
       config.resolve.fallback = {
