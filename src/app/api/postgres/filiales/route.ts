@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
 import { queryMany, queryOne } from '@/lib/postgres';
+import { filialFijaDeRol } from '@/lib/filial-fija';
 
 /**
  * GET /api/postgres/filiales?plataforma=Chile&asesor=correo@x.com
@@ -9,7 +10,11 @@ import { queryMany, queryOne } from '@/lib/postgres';
  * Solo lectura; el catálogo se administra en Mantenimiento › Filiales.
  * Gate: staff.
  */
-export const GET = handlerWithStaffAuth(async (req: NextRequest) => {
+export const GET = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) => {
+  // Cuentas con filial fija por rol (CONTRATO_ONLY → Internacional): sin elección.
+  const fija = filialFijaDeRol((session?.user as any)?.role);
+  if (fija) return successResponse({ filiales: [fija], filialAsesor: fija, fija });
+
   const sp = new URL(req.url).searchParams;
   const plataforma = (sp.get('plataforma') || '').trim();
   const asesor = (sp.get('asesor') || '').trim().toLowerCase();

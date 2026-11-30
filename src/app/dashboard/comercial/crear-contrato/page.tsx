@@ -269,6 +269,8 @@ function CrearContratoContent() {
   // contrato (precargada con la filial registrada del asesor en EQUIPO_COMERCIAL).
   const crmFilial = (crmBridge?.fil || '').trim();
   const [filialesPais, setFilialesPais] = useState<string[] | null>(null);
+  // Filial fija por rol de quien crea (CONTRATO_ONLY → Internacional, lib/filial-fija).
+  const [filialFija, setFilialFija] = useState<string | null>(null);
   useEffect(() => {
     if (crmFilial || !titular.plataforma) { setFilialesPais(null); return; }
     let vivo = true;
@@ -279,6 +281,7 @@ function CrearContratoContent() {
         if (!vivo) return;
         const lista: string[] = Array.isArray(d?.filiales) ? d.filiales : [];
         setFilialesPais(lista);
+        setFilialFija(d?.fija || null);
         // Solo filiales del país del contrato: si la elegida no es de este país se
         // reemplaza por la del asesor (si es de este país) o se deja vacía.
         setTitular(t => {
@@ -1378,6 +1381,10 @@ function CrearContratoContent() {
                     </div>
                   ) : filialesPais === null ? (
                     <div className="w-full px-3 py-2 border border-gray-200 rounded-md text-sm text-gray-400">Cargando filiales…</div>
+                  ) : filialFija ? (
+                    <div className="w-full px-3 py-2 border border-gray-200 bg-gray-50 rounded-md text-gray-800" title="Asignada por el tipo de cuenta">
+                      {filialFija} <span className="text-xs text-gray-500">· fija para esta cuenta</span>
+                    </div>
                   ) : filialesPais.length ? (
                     <select
                       value={titular.filial}

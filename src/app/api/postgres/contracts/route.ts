@@ -11,6 +11,7 @@ import { normalizarTelefono } from '@/lib/telefono';
 import { formatearPersona } from '@/lib/formato-campos';
 import { CRM_LADDER_COLUMNS, CRM_LADDER_KEYS, ladderFromEnvelope } from '@/lib/crm-bridge';
 import { completarEscala } from '@/lib/escala-comercial';
+import { filialFijaDeRol } from '@/lib/filial-fija';
 import { requirePermission } from '@/lib/api-permissions';
 import { registrarEventoContrato } from '@/lib/contrato-eventos';
 import { ComercialPermission } from '@/types/permissions';
@@ -369,7 +370,13 @@ export const POST = handlerWithAuth(async (request, _ctx, session) => {
   // mostró como "del CRM") vale como si se hubiera elegido: igual se valida contra el
   // catálogo del país. Antes el contrato se bloqueaba con "Selecciona la filial" aunque
   // en pantalla se viera la filial del CRM.
-  if (!ladder?.fil?.trim()) {
+  // Filial fija por rol de quien crea (CONTRATO_ONLY → "Internacional"): manda sobre
+  // la elegida y la del CRM, sin validar contra el catálogo del país (lib/filial-fija).
+  const filialFija = filialFijaDeRol((session?.user as any)?.role);
+  if (filialFija) {
+    const upd = await client.query(`UPDATE "PEOPLE" SET "filial" = $2 WHERE "_id" = $1 RETURNING *`, [titularId, filialFija]);
+    titularResult.rows[0] = upd.rows[0];
+  } else if (!ladder?.fil?.trim()) {
     const fil = String(titular.filial || '').trim() || String(crmBridge?.fil || '').trim();
     const cat = await client.query(
       `SELECT "nombre" FROM "FILIALES" WHERE "activo" = true AND LOWER(TRIM("plataforma")) = LOWER(TRIM($1))`,
