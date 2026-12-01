@@ -1153,6 +1153,7 @@ export default function ContratoDetailPage() {
         <DocumentosReciboModal
           open={showDocReciboModal}
           personId={titularId}
+          grabacionesSoloSuperAdmin
           subtitulo={`${fullName(titular)} · Contrato ${titular.contrato || '—'}`}
           onClose={() => {
             setShowDocReciboModal(false)

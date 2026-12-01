@@ -5,6 +5,7 @@ import { FileText, Upload, Receipt, Trash2, X, Eye, Mic } from 'lucide-react'
 import { prepararGrabacion } from '@/lib/comprimir-audio'
 import { GRABACION_ACCEPT } from '@/lib/grabaciones-llamada'
 import toast from 'react-hot-toast'
+import { useSession } from 'next-auth/react'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PersonPermission } from '@/types/permissions'
 import RecibosDobles, { type ReciboArchivo, fmtPesos, recibosAdjuntos, sumaLeida } from '@/components/common/RecibosDobles'
@@ -36,15 +37,19 @@ interface Props {
   /** Subtítulo del header, ej: "ANA VIVERO · Contrato 01-16281-26". */
   subtitulo?: string
   onClose: () => void
+  /** Pantalla del contrato (Crear Contrato): las grabaciones de la llamada solo las maneja SUPER_ADMIN. */
+  grabacionesSoloSuperAdmin?: boolean
 }
 
-export default function DocumentosReciboModal({ open, personId, subtitulo, onClose }: Props) {
+export default function DocumentosReciboModal({ open, personId, subtitulo, onClose, grabacionesSoloSuperAdmin }: Props) {
   const { hasPermission } = usePermissions()
+  const { data: sesion } = useSession()
+  const grabOk = !grabacionesSoloSuperAdmin || (sesion?.user as any)?.role === 'SUPER_ADMIN'
   const puedeSubirDoc = hasPermission(PersonPermission.ADICION_DOCUMENTACION)
   const puedeEliminarDoc = hasPermission(PersonPermission.ELIMINAR_DOCUMENTACION)
-  const puedeVerGrab = hasPermission(PersonPermission.VER_GRABACION)
-  const puedeSubirGrab = hasPermission(PersonPermission.SUBIR_GRABACION)
-  const puedeEliminarGrab = hasPermission(PersonPermission.ELIMINAR_GRABACION)
+  const puedeVerGrab = grabOk && hasPermission(PersonPermission.VER_GRABACION)
+  const puedeSubirGrab = grabOk && hasPermission(PersonPermission.SUBIR_GRABACION)
+  const puedeEliminarGrab = grabOk && hasPermission(PersonPermission.ELIMINAR_GRABACION)
   const [grabaciones, setGrabaciones] = useState<any[]>([])
   const [estadoGrab, setEstadoGrab] = useState<string | null>(null) // "Comprimiendo…" / "Subiendo…"
   const [docsList, setDocsList] = useState<any[]>([])
