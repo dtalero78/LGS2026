@@ -209,6 +209,27 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     description: 'Eliminar documentos adjuntos del titular (modal Documentación y recibo)',
   },
   {
+    code: PersonPermission.VER_GRABACION,
+    module: Module.PERSON,
+    section: 'Información General',
+    name: 'Ver "Grabaciones de la llamada"',
+    description: 'Escuchar las grabaciones de la llamada de verificación del contrato (modal Documentación y recibo)',
+  },
+  {
+    code: PersonPermission.SUBIR_GRABACION,
+    module: Module.PERSON,
+    section: 'Información General',
+    name: 'Botón "Subir grabación"',
+    description: 'Subir grabaciones de la llamada de verificación (se comprimen en el navegador; quedan privadas)',
+  },
+  {
+    code: PersonPermission.ELIMINAR_GRABACION,
+    module: Module.PERSON,
+    section: 'Información General',
+    name: 'Botón "Eliminar" grabación',
+    description: 'Eliminar grabaciones de la llamada del contrato',
+  },
+  {
     code: PersonPermission.ACTIVAR_DESACTIVAR,
     module: Module.PERSON,
     section: 'Administración',

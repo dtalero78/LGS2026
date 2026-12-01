@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FileText, Upload, Receipt, Trash2, X, Eye } from 'lucide-react'
+import { FileText, Upload, Receipt, Trash2, X, Eye, Mic } from 'lucide-react'
+import { prepararGrabacion } from '@/lib/comprimir-audio'
+import { GRABACION_ACCEPT } from '@/lib/grabaciones-llamada'
 import toast from 'react-hot-toast'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PersonPermission } from '@/types/permissions'
@@ -10,6 +12,8 @@ import { MAX_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibo
 import { prepararRecibo } from '@/lib/comprimir-recibo'
 
 // Detecta si un archivo es imagen (por su mime o su extensión en la URL).
+const fmtMB = (b: number) => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`
+
 function esImagen(tipo?: string, url?: string): boolean {
   if (String(tipo || '').startsWith('image/')) return true
   return /\.(jpe?g|png|webp|heic|gif|bmp)(\?|#|$)/i.test(String(url || ''))
@@ -38,6 +42,11 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
   const { hasPermission } = usePermissions()
   const puedeSubirDoc = hasPermission(PersonPermission.ADICION_DOCUMENTACION)
   const puedeEliminarDoc = hasPermission(PersonPermission.ELIMINAR_DOCUMENTACION)
+  const puedeVerGrab = hasPermission(PersonPermission.VER_GRABACION)
+  const puedeSubirGrab = hasPermission(PersonPermission.SUBIR_GRABACION)
+  const puedeEliminarGrab = hasPermission(PersonPermission.ELIMINAR_GRABACION)
+  const [grabaciones, setGrabaciones] = useState<any[]>([])
+  const [estadoGrab, setEstadoGrab] = useState<string | null>(null) // "Comprimiendo…" / "Subiendo…"
   const [docsList, setDocsList] = useState<any[]>([])
   const [reciboData, setReciboData] = useState<any | null>(null)
   const [reciboActive, setReciboActive] = useState(false)
@@ -53,18 +62,47 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
 
   useEffect(() => {
     if (!open || !personId) return
-    setDocsList([]); setReciboData(null); setReciboActive(false); setLoading(true)
+    setDocsList([]); setReciboData(null); setReciboActive(false); setLoading(true); setGrabaciones([]); setEstadoGrab(null)
     setDosRecibos(false); setRecibosDobles([null, null]); setMontoManual(''); setPagoInscripcion(null)
     Promise.all([
       fetch(`/api/contracts/${personId}/documents`).then(x => x.json()).catch(() => null),
       fetch(`/api/contracts/${personId}/recibo-inscripcion`).then(x => x.json()).catch(() => null),
-    ]).then(([d, r]) => {
+      puedeVerGrab ? fetch(`/api/contracts/${personId}/grabaciones`).then(x => x.json()).catch(() => null) : Promise.resolve(null),
+    ]).then(([d, r, g]) => {
+      if (g?.success) setGrabaciones(g.grabaciones || [])
       if (d?.success) setDocsList(d.documentacion || [])
       if (r?.success) { setReciboData(r.recibo || null); setReciboActive(!!r.active); setPagoInscripcion(r.pagoInscripcion ?? null) }
     }).finally(() => setLoading(false))
-  }, [open, personId])
+  }, [open, personId, puedeVerGrab])
 
   if (!open || !personId) return null
+
+  const uploadGrabaciones = async (files: File[]) => {
+    for (const original of files) {
+      try {
+        setEstadoGrab(`Comprimiendo ${original.name}…`)
+        const { file, comprimido, tamanoOriginal } = await prepararGrabacion(original)
+        setEstadoGrab(`Subiendo ${file.name}…`)
+        const fd = new FormData(); fd.append('file', file); fd.append('tamanoOriginal', String(tamanoOriginal))
+        const saved = await fetch(`/api/contracts/${personId}/grabaciones`, { method: 'POST', body: fd }).then(x => x.json())
+        if (!saved?.success) throw new Error(saved?.error || 'No se pudo guardar la grabación')
+        setGrabaciones(saved.grabaciones || [])
+        toast.success(comprimido ? `Grabación subida (${fmtMB(tamanoOriginal)} → ${fmtMB(file.size)})` : 'Grabación subida')
+      } catch (e: any) { toast.error(e?.message || 'Error subiendo la grabación') }
+    }
+    setEstadoGrab(null)
+  }
+
+  const deleteGrabacion = async (key: string, nombre: string) => {
+    if (!confirm(`¿Eliminar la grabación "${nombre}"?`)) return
+    try {
+      const d = await fetch(`/api/contracts/${personId}/grabaciones`, {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }),
+      }).then(x => x.json())
+      if (d?.success) setGrabaciones(d.grabaciones || [])
+      else toast.error(d?.error || 'No se pudo eliminar')
+    } catch { toast.error('No se pudo eliminar') }
+  }
 
   const uploadDocs = async (files: File[]) => {
     if (!files.length) return
@@ -148,6 +186,13 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
   const pickFiles = (multiple: boolean, cb: (files: File[]) => void) => {
     const i = document.createElement('input')
     i.type = 'file'; i.multiple = multiple; i.accept = 'image/jpeg,image/jpg,image/png,image/webp,image/heic,application/pdf'
+    i.onchange = () => { cb(Array.from(i.files || [])) }
+    i.click()
+  }
+
+  const pickGrab = (cb: (files: File[]) => void) => {
+    const i = document.createElement('input')
+    i.type = 'file'; i.multiple = true; i.accept = GRABACION_ACCEPT
     i.onchange = () => { cb(Array.from(i.files || [])) }
     i.click()
   }
@@ -316,6 +361,46 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
                   <div className="text-sm text-gray-400 italic border border-dashed border-gray-200 rounded-lg p-4 text-center">Sin recibo aún.</div>
                 )}
               </section>
+
+              {/* Grabaciones de la llamada (Aprobación) */}
+              {(puedeVerGrab || puedeSubirGrab) && (
+                <section>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-sm font-semibold text-gray-800 flex items-center gap-1.5"><Mic className="w-4 h-4 text-rose-600" /> Grabaciones de la llamada</h4>
+                    {puedeSubirGrab && (
+                      <button type="button" onClick={() => pickGrab(uploadGrabaciones)} disabled={!!estadoGrab}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50">
+                        <Upload className="w-3.5 h-3.5" /> {estadoGrab ? 'Procesando…' : 'Subir grabación'}
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 mb-2">Opcional; puede haber varias. El audio se comprime antes de subir y queda privado (solo se escucha desde aquí).</p>
+                  {estadoGrab && <p className="text-xs text-rose-700 mb-2">{estadoGrab}</p>}
+                  {!puedeVerGrab ? null : grabaciones.length === 0 ? (
+                    <div className="text-sm text-gray-400 italic border border-dashed border-gray-200 rounded-lg p-4 text-center">Sin grabaciones aún.</div>
+                  ) : (
+                    <ul className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
+                      {grabaciones.map((g: any) => (
+                        <li key={g.key} className="px-3 py-2 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-gray-900 truncate">{g.nombre || 'Grabación'}</p>
+                              <p className="text-xs text-gray-500">
+                                {g.tamano ? fmtMB(g.tamano) : ''}{g.tamanoOriginal && g.tamano && g.tamanoOriginal > g.tamano ? ` (original ${fmtMB(g.tamanoOriginal)})` : ''}
+                                {g.subidoPor ? ` · ${g.subidoPor}` : ''}{g.subidoEn ? ` · ${new Date(g.subidoEn).toLocaleString('es-CO')}` : ''}
+                              </p>
+                            </div>
+                            {puedeEliminarGrab && (
+                              <button type="button" onClick={() => deleteGrabacion(g.key, g.nombre || 'grabación')} title="Eliminar" className="text-red-400 hover:text-red-600 shrink-0"><Trash2 className="w-4 h-4" /></button>
+                            )}
+                          </div>
+                          <audio controls preload="none" src={g.url} className="w-full h-9" />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
             </>
           )}
         </div>
