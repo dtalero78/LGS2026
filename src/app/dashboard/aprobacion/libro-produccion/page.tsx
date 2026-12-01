@@ -20,6 +20,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout'
 import { PermissionGuard } from '@/components/permissions'
 import { AprobacionPermission, PersonPermission } from '@/types/permissions'
 import SeguimientoContratoModal from '@/components/common/SeguimientoContratoModal'
+import NotasComercialModal from '@/components/common/NotasComercialModal'
 import { usePermissions } from '@/hooks/usePermissions'
 import { api, handleApiError } from '@/hooks/use-api'
 import { exportToExcel } from '@/lib/export-excel'
@@ -54,6 +55,7 @@ interface Registro {
   /** Contrato CANJE: pestaña propia. */
   canje?: boolean
   estado: string | null; observaciones: string | null; pais: string | null
+  notas?: { total: number; ultima: { texto: string; usuario: string | null; fecha: string } | null }
   titular: { nombre: string; documento: string; telefono: string; correo: string; direccion: string; ciudad: string }
   referencias: { nombre: string; telefono: string; parentesco: string }[]
   comercial: Record<'ejecutivo' | 'fullExecutive' | 'jefeGrupo' | 'gerente' | 'gerenteDivision' | 'salesManager' | 'filial' | 'origenMatricula', string>
@@ -172,7 +174,13 @@ const COLS: Col[] = [
   { key: 'susc', header: 'Suscripción de pago', w: 110, titular: r => r.suscripcionPago ? 'SI' : 'NO' },
   { key: 'fact', header: 'Factura/Bol', w: 110, titular: r => r.factura || '—' },
   { key: 'aprob', header: 'Aprobación', w: 120, titular: r => <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${estadoCls(r.aprobacion)}`}>{r.aprobacion}</span>, benef: b => b.aprobacion || 'Pendiente' },
-  { key: 'obs', header: 'Observaciones', w: 260, titular: r => <span className="line-clamp-2" title={r.observaciones || ''}>{r.observaciones || ''}</span> },
+  { key: 'obs', header: 'Observaciones Contrato', w: 260, titular: r => <span className="line-clamp-2" title={r.observaciones || ''}>{r.observaciones || ''}</span> },
+  { key: 'notas', header: 'Notas Comercial', w: 260, titular: r => r.notas?.ultima ? (
+    <span className="block" title={`${r.notas.ultima.texto}\n— ${r.notas.ultima.usuario || ''}`}>
+      <span className="line-clamp-2">{r.notas.ultima.texto}</span>
+      {r.notas.total > 1 && <span className="mt-0.5 inline-block rounded-full bg-sky-100 px-1.5 text-[10px] font-semibold text-sky-800">{r.notas.total} notas</span>}
+    </span>
+  ) : '' },
   { key: 'prog', header: 'Programa', w: 110, titular: r => resumenPrograma(r), benef: b => <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${b.programa === 'Kids' ? 'bg-fuchsia-100 text-fuchsia-800' : 'bg-indigo-100 text-indigo-800'}`}>{b.programa}</span> },
   { key: 'ssbb', header: 'Asistió SSBB', w: 96, titular: r => <SsbbPill texto={resumenSsbb(r)} ok={ssbbCompleto(r)} />, benef: b => <SsbbPill texto={b.welcome} ok={b.welcome === 'SI' ? true : b.welcome === 'NA' ? null : false} /> },
   { key: 'prixus', header: 'Prixus', w: 70, titular: r => r.prixus ? 'SI' : 'NO' },
@@ -481,7 +489,8 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
       { header: 'Suscripción de pago', accessor: x => x.b ? '' : (x.r.suscripcionPago ? 'SI' : 'NO') },
       { header: 'Factura/Bol', accessor: x => x.b ? '' : x.r.factura },
       { header: 'Aprobación', accessor: x => x.b ? (x.b.aprobacion || 'Pendiente') : x.r.aprobacion },
-      { header: 'Observaciones', accessor: x => x.b ? '' : x.r.observaciones },
+      { header: 'Observaciones Contrato', accessor: x => x.b ? '' : x.r.observaciones },
+      { header: 'Notas Comercial', accessor: x => x.b ? '' : (x.r.notas?.ultima ? `${x.r.notas.ultima.texto}${x.r.notas.total > 1 ? ` (+${x.r.notas.total - 1} anteriores)` : ''}` : '') },
       { header: 'Programa', accessor: x => x.b ? x.b.programa : '' },
       { header: 'Asistió SSBB', accessor: x => x.b ? x.b.welcome : '' },
       { header: 'Prixus', accessor: x => x.b ? '' : (x.r.prixus ? 'SI' : 'NO') },
@@ -726,6 +735,8 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
   const puedeCasillas = hasPermission(AprobacionPermission.LIBRO_PRODUCCION_CASILLAS)
   const puedeSeguimiento = hasPermission(PersonPermission.SEGUIMIENTO as any)
   const [verSeguimiento, setVerSeguimiento] = useState(false)
+  const puedeNotas = hasPermission(PersonPermission.NOTA_COMERCIAL_VER as any)
+  const [verNotas, setVerNotas] = useState(false)
   const puedeEscalera = hasPermission(AprobacionPermission.LIBRO_PRODUCCION_ESCALERA)
   const [verEscalera, setVerEscalera] = useState(false)
   const [r, setR] = useState<Registro | null>(null)
@@ -747,14 +758,14 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
-      if (verSeguimiento || verEscalera) return // esas ventanas manejan su propio Esc
+      if (verSeguimiento || verEscalera || verNotas) return // esas ventanas manejan su propio Esc
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return
       if (e.key === 'Escape') onClose()
       else if (e.key === 'ArrowLeft' && anterior) onNavegar(anterior)
       else if (e.key === 'ArrowRight' && siguiente) onNavegar(siguiente)
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  }, [onClose, onNavegar, anterior, siguiente, verSeguimiento, verEscalera])
+  }, [onClose, onNavegar, anterior, siguiente, verSeguimiento, verEscalera, verNotas])
 
   const marcar = async (campo: 'suscripcionPago' | 'prixus', valor: boolean) => {
     if (!r) return
@@ -819,6 +830,12 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
             </div>
             {r && (
               <div className="flex items-center gap-2">
+                {puedeNotas && (
+                  <button type="button" onClick={() => setVerNotas(true)} title="Notas comerciales del contrato"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-400 text-gray-900 hover:bg-sky-300">
+                    <PencilSquareIcon className="h-4 w-4" /> Notas Comercial{r.notas?.total ? ` (${r.notas.total})` : ''}
+                  </button>
+                )}
                 {puedeSeguimiento && (
                   <button type="button" onClick={() => setVerSeguimiento(true)} title="Todo lo que ha pasado con el contrato: quién y cuándo"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 text-gray-900 hover:bg-amber-500">
@@ -832,6 +849,8 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
               </div>
             )}
             {verSeguimiento && r && <SeguimientoContratoModal personaId={r.titularId} onClose={() => setVerSeguimiento(false)} />}
+            {verNotas && r && <NotasComercialModal personaId={r.titularId} onClose={() => setVerNotas(false)}
+              onCambio={() => api.get<{ registro: Registro }>(`/api/postgres/libro-produccion/${titularId}`).then(d => setR(d.registro)).catch(() => {})} />}
             {verEscalera && r && (
               <AjusteEscaleraModal titularId={r.titularId} contrato={r.contrato} onClose={() => setVerEscalera(false)}
                 onGuardado={c => {
@@ -875,7 +894,8 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
                         </label>
                       ))}
                     </div>
-                    <F l="Observaciones" v={r.observaciones} />
+                    <F l="Observaciones Contrato" v={r.observaciones} />
+                    {r.notas?.ultima && <F l={`Notas Comercial${r.notas.total > 1 ? ` (${r.notas.total})` : ''} · última`} v={r.notas.ultima.texto} />}
                   </div>
                 </section>
               </div>

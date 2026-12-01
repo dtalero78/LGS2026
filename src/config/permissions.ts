@@ -160,6 +160,20 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     description: 'Botón "Seguimiento" de la ficha del titular y del detalle del Libro de Producción: abre la bitácora del contrato (matrícula, documentos, firma, aprobación, beneficiarios, pagos y recaudos, OnHold/extensiones, académico, Kids y comentarios) con quién y cuándo hizo cada cosa',
   },
   {
+    code: PersonPermission.NOTA_COMERCIAL_VER,
+    module: Module.PERSON,
+    section: 'Información General',
+    name: 'Notas Comercial: ver',
+    description: 'Ver la columna "Notas Comercial" del Libro de Producción y el botón "Notas Comercial" de la ficha y del detalle del Libro (historial completo de notas del contrato)',
+  },
+  {
+    code: PersonPermission.NOTA_COMERCIAL_AGREGAR,
+    module: Module.PERSON,
+    section: 'Información General',
+    name: '↳ Notas Comercial: agregar',
+    description: 'Escribir notas comerciales en el contrato (hoy las agrega Aprobación). Quedan con quién y cuándo; no se editan ni se borran. Requiere también "Notas Comercial: ver"',
+  },
+  {
     code: PersonPermission.SEGUIMIENTO_COMENTAR,
     module: Module.PERSON,
     section: 'Información General',

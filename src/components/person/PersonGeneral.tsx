@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Person } from '@/types'
 import { formatDate } from '@/lib/utils'
-import { ArrowDownTrayIcon, ArrowUpTrayIcon, DocumentTextIcon, PhotoIcon, BanknotesIcon, ClipboardDocumentListIcon, ClockIcon } from '@heroicons/react/24/outline'
+import { ArrowDownTrayIcon, ArrowUpTrayIcon, DocumentTextIcon, PhotoIcon, BanknotesIcon, ClipboardDocumentListIcon, ClockIcon, PencilSquareIcon } from '@heroicons/react/24/outline'
 import { PermissionGuard } from '@/components/permissions'
 import { PersonPermission, ComercialPermission, AprobacionPermission } from '@/types/permissions'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -13,6 +13,7 @@ import PersonContractViewer from './PersonContractViewer'
 import SuspendidaBadge from '@/components/common/SuspendidaBadge'
 import DocumentosReciboModal from '@/components/common/DocumentosReciboModal'
 import SeguimientoContratoModal from '@/components/common/SeguimientoContratoModal'
+import NotasComercialModal from '@/components/common/NotasComercialModal'
 import StudentOnHold from '@/components/student/StudentOnHold'
 import ExtensionVigencia from '@/components/student/ExtensionVigencia'
 
@@ -29,6 +30,7 @@ export default function PersonGeneral({ person, isSuspendida }: PersonGeneralPro
   const [showRecibo, setShowRecibo] = useState(false)
   const [showDocReciboModal, setShowDocReciboModal] = useState(false)
   const [showSeguimiento, setShowSeguimiento] = useState(false)
+  const [showNotas, setShowNotas] = useState(false)
   const [uploadingFiles, setUploadingFiles] = useState<string[]>([])
 
   // Recibo de inscripción (PEOPLE.reciboInscripcion, INDEPENDIENTE de la documentación).
@@ -186,6 +188,16 @@ export default function PersonGeneral({ person, isSuspendida }: PersonGeneralPro
           </button>
         )}
         {showSeguimiento && <SeguimientoContratoModal personaId={person._id} onClose={() => setShowSeguimiento(false)} />}
+        {/* Notas Comercial: notas inmutables del contrato (hoy las escribe Aprobación). */}
+        {hasPermission(PersonPermission.NOTA_COMERCIAL_VER as any) && (
+          <button type="button" onClick={() => setShowNotas(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-sky-400 text-gray-900 rounded-md hover:bg-sky-300 text-sm font-medium"
+            title="Notas comerciales del contrato">
+            <PencilSquareIcon className="h-4 w-4" />
+            Notas Comercial
+          </button>
+        )}
+        {showNotas && <NotasComercialModal personaId={person._id} onClose={() => setShowNotas(false)} />}
         <PermissionGuard permission={PersonPermission.VER_CONTRATO}>
           <PersonContractViewer person={person as any} />
         </PermissionGuard>

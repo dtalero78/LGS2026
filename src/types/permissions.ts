@@ -70,6 +70,10 @@ export enum PersonPermission {
   SEGUIMIENTO_SOBRE_APROBACION = 'PERSON.INFO.SEGUIMIENTO_SOBRE_APROBACION',
   /** Etiqueta "Para aprobación" (directores comerciales; el ejecutivo del contrato la tiene en los suyos). */
   SEGUIMIENTO_PARA_APROBACION = 'PERSON.INFO.SEGUIMIENTO_PARA_APROBACION',
+  /** Notas Comercial del contrato (columna del Libro de Producción y ventana de la ficha): ver. */
+  NOTA_COMERCIAL_VER = 'PERSON.INFO.NOTA_COMERCIAL_VER',
+  /** Notas Comercial: agregar (hoy Aprobación). */
+  NOTA_COMERCIAL_AGREGAR = 'PERSON.INFO.NOTA_COMERCIAL_AGREGAR',
   VER_DOCUMENTACION = 'PERSON.INFO.VER_DOCUMENTACION',
   ADICION_DOCUMENTACION = 'PERSON.INFO.ADICION_DOCUMENTACION',
   ELIMINAR_DOCUMENTACION = 'PERSON.INFO.ELIMINAR_DOCUMENTACION',

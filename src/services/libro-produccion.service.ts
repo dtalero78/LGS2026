@@ -21,6 +21,7 @@ import { query, queryMany, queryOne, transaction } from '@/lib/postgres';
 import { ValidationError, NotFoundError } from '@/lib/errors';
 import { ids } from '@/lib/id-generator';
 import { registrarEventoContrato, diffCampos } from '@/lib/contrato-eventos';
+import { resumenNotasPorContrato, type ResumenNotas } from '@/services/notas-comercial.service';
 import { armarVigenciasAnio, semanaDe, type Vigencia } from '@/lib/vigencias-comerciales';
 
 /** Expresión SQL de la zona horaria del país del contrato (alias p). Igual a zonaHorariaPais(). */
@@ -78,6 +79,8 @@ export interface RegistroLibro {
   /** Contrato CANJE (PEOPLE.tipoContrato): va en su pestaña, nunca en el Libro ni en la Papelera. */
   canje: boolean;
   estado: string | null; observaciones: string | null; pais: string | null;
+  /** Notas Comercial (última + total). La ruta las vacía si quien consulta no tiene PERSON.INFO.NOTA_COMERCIAL_VER. */
+  notas: ResumenNotas;
   titular: { nombre: string; documento: string; telefono: string; correo: string; direccion: string; ciudad: string };
   referencias: { nombre: string; telefono: string; parentesco: string }[];
   comercial: {
@@ -177,6 +180,7 @@ async function construir(
 
   const contratos = titulares.map((t) => t.contrato);
   const rechazadosIds = titulares.filter((t) => String(t.aprobacion || '').trim().toLowerCase() === 'rechazado').map((t) => t._id);
+  const notasPor = await resumenNotasPorContrato(contratos);
   const [fins, pagos, benefs, revisar, rechazos] = await Promise.all([
     queryMany<any>(
       `SELECT DISTINCT ON ("contrato") "contrato","totalPlan","valorCuota","pagoInscripcion","numeroCuotas","saldo","fechaPago","plan"
@@ -275,6 +279,7 @@ async function construir(
       canje: t.es_canje === true,
       estado: t.estado || null,
       observaciones: t.observacionesContrato || null,
+      notas: notasPor.get(t.contrato) || { total: 0, ultima: null },
       pais: t.plataforma || null,
       titular: {
         nombre: nombre(t), documento: t.numeroId || '', telefono: t.celular || t.telefono || '',
