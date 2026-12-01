@@ -6,7 +6,8 @@
  *     Es la misma filial que el CRM manda en el enlace firmado.
  *   - escala ← jerarquía de supervisores (User.supervisorId), por cargo:
  *     FULL_EXECUTIVE → fullExecutive, JEFE_GRUPO → jefeGrupo, GERENTE → gerente,
- *     SALES_MANAGER → salesManager (la persona cuenta en su propio nivel)
+ *     SALES_MANAGER → salesManager, DIRECTOR_ZONA → directorZona, DIRECTOR_INTERNACIONAL → directorInternacional
+ *     (la persona cuenta en su propio nivel)
  *     + completarEscala (src/lib/escala-comercial.ts). Solo si el CRM entrega algún cargo.
  *
  * No toca: activo, nombre, correo, plataforma, gerenteDivision, logins ni contratos (PEOPLE).
@@ -24,10 +25,11 @@ import { completarEscala } from '@/lib/escala-comercial';
 
 const MIN_USUARIOS_ACTIVOS = 30; // salvaguarda: si el CRM devuelve menos, no se cambia nada
 
-const CARGO: Record<string, 'fe' | 'tm' | 'ge' | 's1'> = {
+const CARGO: Record<string, 'fe' | 'tm' | 'ge' | 's1' | 'dz' | 'di'> = {
   FULL_EXECUTIVE: 'fe', JEFE_GRUPO: 'tm', GERENTE: 'ge', SALES_MANAGER: 's1',
+  DIRECTOR_ZONA: 'dz', DIRECTOR_INTERNACIONAL: 'di',
 };
-const COL = { fe: 'fullExecutive', tm: 'jefeGrupo', ge: 'gerente', s1: 'salesManager' } as const;
+const COL = { fe: 'fullExecutive', tm: 'jefeGrupo', ge: 'gerente', s1: 'salesManager', dz: 'directorZona', di: 'directorInternacional' } as const;
 type Campo = 'filial' | (typeof COL)[keyof typeof COL];
 
 const norm = (s: any) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -48,7 +50,7 @@ export interface ResultadoSyncCrm {
 }
 
 function escalaDe(u: UsuarioCrm, byId: Map<string, UsuarioCrm>) {
-  const out = { fe: '', tm: '', ge: '', s1: '' };
+  const out = { fe: '', tm: '', ge: '', s1: '', dz: '', di: '' };
   let cur: UsuarioCrm | undefined = u;
   let guard = 0;
   while (cur && guard++ < 20) {
@@ -89,7 +91,7 @@ export async function sincronizarEquipoComercialCrm(opts: { aplicar: boolean }):
   for (const u of users) { const k = norm(u.email); if (k && (!byMail.has(k) || u.isActive)) byMail.set(k, u); }
 
   const fichas = await queryMany<any>(
-    `SELECT "_id", "nombre", "correo", "plataforma", "filial", "fullExecutive", "jefeGrupo", "gerente", "salesManager"
+    `SELECT "_id", "nombre", "correo", "plataforma", "filial", "fullExecutive", "jefeGrupo", "gerente", "salesManager", "directorZona", "directorInternacional"
        FROM "EQUIPO_COMERCIAL"`);
   const catalogo = await queryMany<{ nombre: string; plataforma: string }>(
     `SELECT "nombre", "plataforma" FROM "FILIALES" WHERE "activo" = true`);

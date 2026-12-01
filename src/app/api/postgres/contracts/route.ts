@@ -364,6 +364,25 @@ export const POST = handlerWithAuth(async (request, _ctx, session) => {
     const upd = await client.query(`UPDATE "PEOPLE" SET ${sets} WHERE "_id" = $1 RETURNING *`, [titularId, ...vals]);
     titularResult.rows[0] = upd.rows[0];
   }
+  // Director de Zona / Director Internacional: el enlace del CRM no los trae; salen de la ficha
+  // del ejecutivo en EQUIPO_COMERCIAL (los llena el cron sync-equipo-comercial-crm).
+  if (!esPrueba) {
+    try {
+      const eq = await client.query(
+        `SELECT "directorZona","directorInternacional" FROM "EQUIPO_COMERCIAL" WHERE LOWER(TRIM("correo")) = $1 LIMIT 1`,
+        [String(titular.asesor || '').trim().toLowerCase()]);
+      const r = eq.rows[0];
+      const dz = String(r?.directorZona ?? '').trim() || null;
+      const di = String(r?.directorInternacional ?? '').trim() || null;
+      if (dz || di) {
+        const upd = await client.query(
+          `UPDATE "PEOPLE" SET "directorZona"=$2,"directorInternacional"=$3 WHERE "_id"=$1 RETURNING *`, [titularId, dz, di]);
+        titularResult.rows[0] = upd.rows[0];
+      }
+    } catch (err: any) {
+      console.warn('[contracts] directores de la escala no se aplicaron:', err?.message || err);
+    }
+  }
   // Filial elegida en el formulario (sin filial firmada por el CRM): solo una del
   // catálogo FILIALES del país del contrato; obligatoria si ese país tiene filiales.
   // Si la escalera se descartó, la filial que traía el enlace (la que el formulario

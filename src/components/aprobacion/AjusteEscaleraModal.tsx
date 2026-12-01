@@ -16,6 +16,7 @@ import { api, handleApiError } from '@/hooks/use-api'
 const CAMPOS: [string, string][] = [
   ['asesorCreadorContrato', 'Ej. Training'], ['fullExecutive', 'Full Executive'], ['jefeGrupo', 'Jefe de grupo'],
   ['gerente', 'Gerente'], ['gerenteDivision', 'Gerente división'], ['salesManager', 'Sales Manager'],
+  ['directorZona', 'Director de Zona'], ['directorInternacional', 'Director Internacional'],
   ['filial', 'Filial'], ['origenMatricula', 'Origen matrícula'],
 ]
 

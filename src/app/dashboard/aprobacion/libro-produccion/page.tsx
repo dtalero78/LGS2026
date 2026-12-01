@@ -58,7 +58,7 @@ interface Registro {
   notas?: { total: number; ultima: { texto: string; usuario: string | null; fecha: string } | null }
   titular: { nombre: string; documento: string; telefono: string; correo: string; direccion: string; ciudad: string }
   referencias: { nombre: string; telefono: string; parentesco: string }[]
-  comercial: Record<'ejecutivo' | 'fullExecutive' | 'jefeGrupo' | 'gerente' | 'gerenteDivision' | 'salesManager' | 'filial' | 'origenMatricula', string>
+  comercial: Record<'ejecutivo' | 'fullExecutive' | 'jefeGrupo' | 'gerente' | 'gerenteDivision' | 'salesManager' | 'directorZona' | 'directorInternacional' | 'filial' | 'origenMatricula', string>
   beneficiarios: Benef[]
 }
 
@@ -196,6 +196,8 @@ const COLS: Col[] = [
   { key: 'ge', header: 'Gerente', w: 160, titular: r => r.comercial.gerente },
   { key: 'gd', header: 'Gerente división', w: 160, titular: r => r.comercial.gerenteDivision },
   { key: 'sm', header: 'Sales Manager', w: 160, titular: r => r.comercial.salesManager },
+  { key: 'dz', header: 'Director de Zona', w: 160, titular: r => r.comercial.directorZona },
+  { key: 'di', header: 'Director Internacional', w: 160, titular: r => r.comercial.directorInternacional },
   { key: 'fil', header: 'Filial', w: 130, titular: r => r.comercial.filial },
   { key: 'ori', header: 'Origen matrícula', w: 190, titular: r => r.comercial.origenMatricula },
 ]
@@ -505,6 +507,8 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
       { header: 'Gerente', accessor: x => x.r.comercial.gerente },
       { header: 'Gerente división', accessor: x => x.r.comercial.gerenteDivision },
       { header: 'Sales Manager', accessor: x => x.r.comercial.salesManager },
+      { header: 'Director de Zona', accessor: x => x.r.comercial.directorZona },
+      { header: 'Director Internacional', accessor: x => x.r.comercial.directorInternacional },
       { header: 'Filial', accessor: x => x.r.comercial.filial },
       { header: 'Origen matrícula', accessor: x => x.r.comercial.origenMatricula },
     ], enPapelera ? `libro-produccion-papelera-${new Date().toISOString().slice(0, 10)}` : `libro-produccion-${sinFirmar ? 'por-resolver-' : vista === 'rechazados' ? 'rechazados-' : vista === 'canje' ? 'canje-' : ''}${vigencia ? etiquetaVigencia(vigencia).replace(' ', '-') : 'sin-vigencia'}`)
@@ -859,6 +863,7 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
                     ejecutivo: c.asesorCreadorContrato || r.comercial.ejecutivo,
                     fullExecutive: c.fullExecutive || '', jefeGrupo: c.jefeGrupo || '', gerente: c.gerente || '',
                     gerenteDivision: c.gerenteDivision || '', salesManager: c.salesManager || '',
+                    directorZona: c.directorZona || '', directorInternacional: c.directorInternacional || '',
                     filial: c.filial || '', origenMatricula: c.origenMatricula || '',
                   }
                   setR({ ...r, comercial }); onComercial(r.titularId, comercial)
@@ -912,7 +917,7 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
                   </button>
                 )}>
                   <F l="Ej. Training" v={r.comercial.ejecutivo} /><F l="Full Executive" v={r.comercial.fullExecutive} /><F l="Jefe de grupo" v={r.comercial.jefeGrupo} />
-                  <F l="Gerente" v={r.comercial.gerente} /><F l="Gerente división" v={r.comercial.gerenteDivision} /><F l="Sales Manager" v={r.comercial.salesManager} />
+                  <F l="Gerente" v={r.comercial.gerente} /><F l="Gerente división" v={r.comercial.gerenteDivision} /><F l="Sales Manager" v={r.comercial.salesManager} /><F l="Director de Zona" v={r.comercial.directorZona} /><F l="Director Internacional" v={r.comercial.directorInternacional} />
                   <F l="Filial" v={r.comercial.filial} /><F l="Origen matrícula" v={r.comercial.origenMatricula} />
                 </Sec>
                 <Sec t="Referencias">

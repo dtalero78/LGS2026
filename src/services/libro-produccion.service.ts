@@ -85,7 +85,7 @@ export interface RegistroLibro {
   referencias: { nombre: string; telefono: string; parentesco: string }[];
   comercial: {
     ejecutivo: string; fullExecutive: string; jefeGrupo: string; gerente: string;
-    gerenteDivision: string; salesManager: string; filial: string; origenMatricula: string;
+    gerenteDivision: string; salesManager: string; directorZona: string; directorInternacional: string; filial: string; origenMatricula: string;
   };
   beneficiarios: BeneficiarioLibro[];
 }
@@ -160,7 +160,7 @@ async function construir(
               p."celular", p."telefono", p."email", p."domicilio", p."ciudad", p."plataforma", p."aprobacion", p."estado",
               p."observacionesContrato", p."referenciaUno", p."telefonoRefUno", p."parentezcoRefUno",
               p."referenciaDos", p."telefonoRefDos", p."parentezcoRefDos", p."asesor", p."asesorCreadorContrato",
-              p."fullExecutive", p."jefeGrupo", p."gerente", p."gerenteDivision", p."salesManager", p."filial",
+              p."fullExecutive", p."jefeGrupo", p."gerente", p."gerenteDivision", p."salesManager", p."directorZona", p."directorInternacional", p."filial",
               p."origenMatricula", p."suscripcionPago", p."prixus", p."tipoPlanId",
               to_char(p."papeleraEn" AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD"T"HH24:MI') AS papelera_en,
               (UPPER(COALESCE(p."tipoContrato",'')) = 'CANJE') AS es_canje,
@@ -292,7 +292,8 @@ async function construir(
       comercial: {
         ejecutivo: String(t.asesorCreadorContrato || t.asesor || '').replace(/\s+/g, ' ').trim(),
         fullExecutive: t.fullExecutive || '', jefeGrupo: t.jefeGrupo || '', gerente: t.gerente || '',
-        gerenteDivision: t.gerenteDivision || '', salesManager: t.salesManager || '', filial: t.filial || '',
+        gerenteDivision: t.gerenteDivision || '', salesManager: t.salesManager || '',
+        directorZona: t.directorZona || '', directorInternacional: t.directorInternacional || '', filial: t.filial || '',
         origenMatricula: t.origenMatricula || '',
       },
       beneficiarios: (benefPor.get(t.contrato) || []).map((b) => ({
@@ -442,6 +443,8 @@ export const CAMPOS_ESCALERA = {
   gerente: { l: 'Gerente', max: 150 },
   gerenteDivision: { l: 'Gerente división', max: 150 },
   salesManager: { l: 'Sales Manager', max: 150 },
+  directorZona: { l: 'Director de Zona', max: 150 },
+  directorInternacional: { l: 'Director Internacional', max: 150 },
   filial: { l: 'Filial', max: 150 },
   origenMatricula: { l: 'Origen matrícula', max: 200 },
 } as const;
@@ -506,7 +509,7 @@ export async function actualizarEscalera(titularId: string, datos: Record<string
  * "Leer correo" del Ajuste Escalera: la IA saca la "Escala de matrícula" del correo de la
  * matrícula (texto pegado o captura). Solo PROPONE: el formulario se llena, la persona revisa
  * y guarda con actualizarEscalera. El Sales Manager ya registrado no se propone cambiar
- * (manda el del CRM); "Internacional" no es campo de la plataforma y se ignora.
+ * (manda el del CRM).
  */
 const PROMPT_ESCALERA = `Eres un extractor de datos de correos de matrícula de una academia de inglés.
 Del correo adjunto (texto o imagen) extrae la "escala de matrícula" y el número de contrato.
@@ -519,11 +522,13 @@ Devuelve SOLO este JSON:
   "gerente": string|null,               // "Gerente"
   "gerenteDivision": string|null,       // "Gerente Div" / "Gerente División"
   "salesManager": string|null,          // "Sales" / "Sales Manager"
+  "directorZona": string|null,           // "Director de Zona"
+  "directorInternacional": string|null,  // "Director Internacional" / "Internacional"
   "filial": string|null,                // "Filial"
   "origenMatricula": string|null        // "Origen" / "Origen matrícula" / campaña
 }
 Reglas: copia los nombres tal como aparecen (sin títulos como "Don"), null si un campo no aparece,
-NUNCA inventes. Ignora "Internacional" y la firma de quien envía el correo.`;
+NUNCA inventes. "Internacional" es el Director Internacional. Ignora la firma de quien envía el correo.`;
 
 const normContrato = (s: any) => String(s ?? '').replace(/\s+/g, '').toUpperCase();
 
