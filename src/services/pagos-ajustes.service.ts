@@ -107,7 +107,7 @@ export const pagosAjustesService = {
          JOIN "PEOPLE" p ON p."_id" = pt."idPeople"
          LEFT JOIN "FINANCIEROS" f ON f."contrato" = p."contrato"
         WHERE ${where}${sc.sql}
-        ORDER BY pt."fechaValidacion" DESC NULLS LAST, pt."_createdDate" DESC
+        ORDER BY pt."fechaPago" DESC NULLS LAST, pt."numCuota" DESC NULLS LAST, pt."_createdDate" DESC
         LIMIT 100`,
       params,
     );
