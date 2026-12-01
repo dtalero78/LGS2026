@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { handlerWithAuth, successResponse } from '@/lib/api-helpers';
-import { requirePermission } from '@/lib/api-permissions';
-import { ComercialPermission, Role } from '@/types/permissions';
+import { requirePermission, requireAnyPermission, hasPermission } from '@/lib/api-permissions';
+import { ComercialPermission, PersonPermission, Role } from '@/types/permissions';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors';
 import { queryOne } from '@/lib/postgres';
 import { esContratoPrueba } from '@/lib/contrato-prueba-guard';
@@ -39,14 +39,21 @@ function isAdminRole(session: any): boolean {
 }
 
 export const GET = handlerWithAuth(async (_req: NextRequest, { params }, session) => {
-  await requirePermission(session, ComercialPermission.SUBIR_RECIBO_INSCRIPCION);
+  // Ver el recibo: quien ve la documentación del contrato o quien puede subirlo.
+  // Subir (active) sigue exigiendo SUBIR_RECIBO.
+  await requireAnyPermission(session, [
+    ComercialPermission.SUBIR_RECIBO_INSCRIPCION,
+    PersonPermission.VER_DOCUMENTACION,
+    PersonPermission.ADICION_DOCUMENTACION,
+  ] as any);
+  const puedeSubir = await hasPermission(session, ComercialPermission.SUBIR_RECIBO_INSCRIPCION as any);
   const row = await queryOne<{ reciboInscripcion: any; pagoInscripcion: string | null }>(
     `SELECT p."reciboInscripcion", f."pagoInscripcion"
        FROM "PEOPLE" p LEFT JOIN "FINANCIEROS" f ON f."contrato" = p."contrato"
       WHERE p."_id" = $1 LIMIT 1`, [params.id]
   );
   if (!row) throw new NotFoundError('Titular', params.id);
-  const active = (await isLeerReciboActivo()) || isAdminRole(session);
+  const active = puedeSubir && ((await isLeerReciboActivo()) || isAdminRole(session));
   // Valor de inscripción del contrato: con dos recibos se compara con el monto digitado (solo aviso).
   const pagoInscripcion = montoTexto(row.pagoInscripcion);
   return successResponse({ active, recibo: row.reciboInscripcion || null, pagoInscripcion });
