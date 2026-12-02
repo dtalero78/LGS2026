@@ -1160,8 +1160,9 @@ export default function PagoTitularWizard({
       {/* Modal de confirmación de registro */}
       {showConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-lg font-bold text-gray-900">Confirmar registro de pago</h3>
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <h3 className="px-6 pt-5 pb-3 text-lg font-bold text-gray-900 border-b border-gray-100 shrink-0">Confirmar registro de pago</h3>
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
 
             <div className="text-sm text-gray-700 space-y-1.5">
               <p><span className="text-gray-500">Titular:</span>{' '}
@@ -1350,7 +1351,9 @@ export default function PagoTitularWizard({
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-2">
+            </div>
+
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-white shrink-0">
               <button
                 type="button" onClick={() => setShowConfirm(false)} disabled={submitting}
                 className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
