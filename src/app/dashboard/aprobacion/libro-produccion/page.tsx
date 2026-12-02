@@ -27,6 +27,7 @@ import { exportToExcel } from '@/lib/export-excel'
 import PlanesTiposPanel from '@/components/aprobacion/PlanesTiposPanel'
 import LibroAccionModal from '@/components/aprobacion/LibroAccionModal'
 import AjusteEscaleraModal from '@/components/aprobacion/AjusteEscaleraModal'
+import TrasladoVigenciaModal from '@/components/aprobacion/TrasladoVigenciaModal'
 import GestionComercialPanel from '@/components/aprobacion/GestionComercialPanel'
 import {
   MESES, etiquetaVigencia, etiquetaSemana, semanasDeVigencia, type Vigencia,
@@ -40,6 +41,8 @@ interface Benef {
 interface Registro {
   titularId: string; contrato: string; item: number; semana: number | null
   creadoLocal: string | null; fechaIngreso: string | null; fechaPago: string | null
+  /** Traslado de vigencia (Mover de vigencia); null = está en la de su creación. */
+  traslado?: Traslado | null
   formaPago: string; conciliado: { si: boolean; por: string | null; fecha: string | null }
   plan: number | null; tipoPlan: string | null; inscripcionPagada: number | null; valorCuota: number | null
   saldo: number | null; totalPlan: number | null; fechaPrimeraCuota: string | null
@@ -60,6 +63,20 @@ interface Registro {
   referencias: { nombre: string; telefono: string; parentesco: string }[]
   comercial: Record<'ejecutivo' | 'fullExecutive' | 'jefeGrupo' | 'gerente' | 'gerenteDivision' | 'salesManager' | 'directorZona' | 'directorInternacional' | 'filial' | 'origenMatricula', string>
   beneficiarios: Benef[]
+}
+
+interface Traslado {
+  desde: { anio: number; mes: number; semana: number | null; etiqueta: string }
+  hacia: { anio: number; mes: number; semana: number; etiqueta: string }
+  motivo: string; por: string; en: string
+}
+/** Etiqueta «⇄ de Nov» del contrato trasladado (cursor: de dónde, quién, cuándo y motivo). */
+function TrasladoTag({ t }: { t: Traslado }) {
+  const corto = MESES[t.desde.mes - 1]?.slice(0, 3) || '?'
+  return (
+    <span title={`Trasladado desde ${t.desde.etiqueta}${t.desde.semana ? ` (semana ${etiquetaSemana(t.desde.semana)})` : ''} por ${t.por} el ${fmtFH(t.en ? new Date(t.en).toLocaleString('sv-SE').replace(' ', 'T') : null)}. Motivo: ${t.motivo}`}
+      className="ml-1 cursor-help rounded bg-violet-100 px-1 text-[10px] font-bold text-violet-800 ring-1 ring-violet-300">⇄ de {corto}</span>
+  )
 }
 
 // Motivo (pestaña Por resolver): lo que le falta al contrato.
@@ -149,7 +166,7 @@ const resumenPrograma = (r: Registro) => {
 interface Col { key: string; header: string; w: number; titular: (r: Registro) => React.ReactNode; benef?: (b: Benef) => React.ReactNode }
 const COLS: Col[] = [
   { key: 'item', header: 'Item', w: 76, titular: r => r.item },
-  { key: 'semana', header: 'Semana', w: 64, titular: r => r.semana ? etiquetaSemana(r.semana) : '—' },
+  { key: 'semana', header: 'Semana', w: 104, titular: r => <>{r.semana ? etiquetaSemana(r.semana) : '—'}{r.traslado && <TrasladoTag t={r.traslado} />}</> },
   { key: 'ingreso', header: 'Fecha ingreso', w: 104, titular: r => fmtF(r.fechaIngreso) },
   { key: 'pago', header: 'Fecha de pago', w: 104, titular: r => fmtF(r.fechaPago) },
   { key: 'contrato', header: 'N° Contrato', w: 112, titular: r => r.revisarDocumentacion
@@ -329,6 +346,9 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
   const { hasPermission } = usePermissions()
   const puedeExportar = hasPermission(AprobacionPermission.LIBRO_PRODUCCION_EXPORTAR)
   const puedeBorrarPapelera = hasPermission(AprobacionPermission.LIBRO_PRODUCCION_PAPELERA_BORRAR)
+  // Mover de vigencia: casilla por fila (fuera de la Papelera) con su permiso.
+  const puedeTrasladar = !enPapelera && hasPermission(AprobacionPermission.LIBRO_PRODUCCION_TRASLADAR_VIGENCIA)
+  const [mover, setMover] = useState<string[] | null>(null)
   // Papelera: selección múltiple (casilla por fila) para Restaurar / Borrar / CSV.
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [borrar, setBorrar] = useState(false)
@@ -441,6 +461,7 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
       { header: 'Tipo', accessor: x => x.b ? 'BENEFICIARIO' : 'TITULAR' },
       { header: 'Item', accessor: x => x.r.item },
       { header: 'Semana', accessor: x => x.r.semana ? etiquetaSemana(x.r.semana) : '' },
+      { header: 'Trasladado desde', accessor: x => x.b || !x.r.traslado ? '' : `${x.r.traslado.desde.etiqueta} — ${x.r.traslado.motivo}` },
       { header: 'Fecha ingreso', accessor: x => fmtFH(x.r.creadoLocal) },
       { header: 'Fecha de pago', accessor: x => fmtF(x.r.fechaPago) },
       { header: 'N° Contrato', accessor: x => x.r.contrato },
@@ -572,6 +593,17 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
             className="p-2 rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50">
             <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
+          {puedeTrasladar && (<>
+            <button type="button" onClick={() => setSel(todosSel ? new Set() : new Set(visibles.map(r => r.titularId)))} disabled={!visibles.length}
+              className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40">
+              {todosSel ? 'Quitar selección' : 'Seleccionar todos'}
+            </button>
+            <button type="button" onClick={() => setMover(Array.from(sel))} disabled={!sel.size}
+              title="Pasar los contratos marcados a la vigencia contigua, o devolverlos a la original"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded-md hover:bg-violet-100 disabled:opacity-40">
+              <CalendarDaysIcon className="h-4 w-4" /> Mover de vigencia{sel.size ? ` (${sel.size})` : ''}
+            </button>
+          </>)}
           {enPapelera && (
             <button type="button" onClick={() => setSel(todosSel ? new Set() : new Set(visibles.map(r => r.titularId)))} disabled={!visibles.length}
               className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40">
@@ -638,6 +670,11 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
                                   {abierto ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
                                 </button>
                               ) : <span className="w-3.5" />}
+                              {puedeTrasladar && (
+                                <input type="checkbox" checked={sel.has(r.titularId)} onChange={() => toggleSel(r.titularId)}
+                                  title="Marcar para Mover de vigencia"
+                                  className="mx-0.5 h-3.5 w-3.5 cursor-pointer rounded accent-violet-600" />
+                              )}
                               {enPapelera && (
                                 <input type="checkbox" checked={sel.has(r.titularId)} onChange={() => toggleSel(r.titularId)}
                                   title="Seleccionar para Restaurar, Borrar o Descargar CSV"
@@ -691,6 +728,11 @@ function Libro({ completa = false, vista = 'libro' }: { completa?: boolean; vist
               setBorrar(false); cargar()
             } catch (e) { handleApiError(e, 'No se pudo borrar') } finally { setProcesando(false) }
           }} />
+      )}
+
+      {mover && (
+        <TrasladoVigenciaModal titularIds={mover} onClose={() => setMover(null)}
+          onDone={() => { setMover(null); cargar(vigencia?._id) }} />
       )}
 
       {accion && (
@@ -800,7 +842,7 @@ function Detalle({ titularId, ids, onNavegar, onClose, onCasillas, onComercial }
               <div className="text-lg sm:text-xl font-bold truncate">{r?.titular.nombre || 'Cargando…'}</div>
               {r && (
                 <div className="text-xs opacity-90">
-                  {vig ? `${etiquetaVigencia(vig)} · Semana ${r.semana ? etiquetaSemana(r.semana) : '—'}` : 'Fuera de las vigencias configuradas'} · Ingreso {fmtFH(r.creadoLocal)}
+                  {vig ? `${etiquetaVigencia(vig)} · Semana ${r.semana ? etiquetaSemana(r.semana) : '—'}` : 'Fuera de las vigencias configuradas'}{r.traslado && <TrasladoTag t={r.traslado} />} · Ingreso {fmtFH(r.creadoLocal)}
                 </div>
               )}
             </div>

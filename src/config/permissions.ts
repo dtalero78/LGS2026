@@ -1179,6 +1179,13 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     description: 'Ver la pestaña Canje: contratos pagados con compromisos publicitarios (CANJE), en todos sus estados; no salen en el Libro, Por resolver ni la Papelera',
   },
   {
+    code: AprobacionPermission.LIBRO_PRODUCCION_TRASLADAR_VIGENCIA,
+    module: Module.APROBACION,
+    section: 'Libro de Producción',
+    name: 'Mover de vigencia',
+    description: 'Pasar contratos a la vigencia contigua (mes anterior por ampliación de plazo, o mes siguiente por devolución u otro evento) y devolverlos a su vigencia original; motivo obligatorio, queda en el Seguimiento',
+  },
+  {
     code: AprobacionPermission.LIBRO_PRODUCCION_PAPELERA,
     module: Module.APROBACION,
     section: 'Libro de Producción',

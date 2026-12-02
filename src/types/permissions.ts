@@ -487,6 +487,8 @@ export enum AprobacionPermission {
   LIBRO_PRODUCCION_CANJE = 'APROBACION.LIBRO_PRODUCCION.CANJE',
   /** Borrar y restaurar contratos de la Papelera. */
   LIBRO_PRODUCCION_PAPELERA_BORRAR = 'APROBACION.LIBRO_PRODUCCION.PAPELERA_BORRAR',
+  /** Mover contratos a la vigencia contigua (ampliación de plazo, devoluciones) y devolverlos. */
+  LIBRO_PRODUCCION_TRASLADAR_VIGENCIA = 'APROBACION.LIBRO_PRODUCCION.TRASLADAR_VIGENCIA',
   // Contratos Canje: consulta propia (no salen en el Centro de Aprobaciones) + aprobar
   CONTRATOS_CANJE_VER = 'APROBACION.CONTRATOS_CANJE.VER',
   CONTRATOS_CANJE_APROBAR = 'APROBACION.CONTRATOS_CANJE.APROBAR',
