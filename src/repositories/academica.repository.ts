@@ -61,7 +61,7 @@ class AcademicaRepositoryClass extends BaseRepository {
    */
   async findManyByNumeroId(numeroId: string) {
     return queryMany(
-      `SELECT "_id", "numeroId", "primerNombre", "primerApellido", "nivel", "step"
+      `SELECT "_id", "numeroId", "primerNombre", "primerApellido", "nivel", "step", "estadoInactivo"
        FROM "ACADEMICA"
        WHERE "numeroId" = $1
        ORDER BY "_createdDate" ASC`,

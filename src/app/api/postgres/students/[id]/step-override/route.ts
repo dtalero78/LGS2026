@@ -14,9 +14,12 @@ async function resolveAcademicaId(paramsId: string): Promise<{ academicaId: stri
   if (!record) throw new NotFoundError('Registro académico', paramsId);
 
   if (record.numeroId) {
-    const duplicates = await AcademicaRepository.findManyByNumeroId(record.numeroId);
+    // Una re-matrícula deja la ficha del contrato anterior (inactiva) con el mismo documento: solo
+    // cuentan como duplicado las OTRAS fichas ACTIVAS.
+    const duplicates = (await AcademicaRepository.findManyByNumeroId(record.numeroId))
+      .filter((d: any) => d._id === record._id || !d.estadoInactivo);
     if (duplicates.length > 1) {
-      throw new ConflictError(`USUARIO duplicado en ACADEMICA (${duplicates.length} registros con numeroId ${record.numeroId})`);
+      throw new ConflictError(`USUARIO duplicado en ACADEMICA (${duplicates.length} registros activos con numeroId ${record.numeroId})`);
     }
   }
 
