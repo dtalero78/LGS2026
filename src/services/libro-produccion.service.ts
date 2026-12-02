@@ -473,8 +473,8 @@ export async function opcionesEscalera(titularId: string) {
 
 /** Guarda la escalera del titular; motivo obligatorio; queda en el Seguimiento con antes/después. */
 export async function actualizarEscalera(titularId: string, datos: Record<string, any>, motivo: string, session: any) {
-  const m = String(motivo || '').trim();
-  if (m.length < 10) throw new ValidationError('Indica el motivo del ajuste (mínimo 10 caracteres).');
+  // Motivo opcional por ahora (2026-12-02): si viene, queda en el Seguimiento.
+  const m = String(motivo || '').trim() || 'Sin motivo indicado';
   const antes = await queryOne<any>(
     `SELECT "plataforma", ${Object.keys(CAMPOS_ESCALERA).map(c => `"${c}"`).join(',')} FROM "PEOPLE" WHERE "_id" = $1 AND "tipoUsuario" = 'TITULAR'`, [titularId]);
   if (!antes) throw new NotFoundError('Titular', titularId);

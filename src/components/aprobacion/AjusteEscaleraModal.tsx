@@ -179,7 +179,7 @@ export default function AjusteEscaleraModal({ titularId, contrato, onClose, onGu
               })}
             </div>
             <label className="block text-xs text-gray-600">
-              <span className="mb-0.5 block">Motivo del ajuste * <span className="text-gray-400">(mínimo 10 caracteres; queda en el Seguimiento)</span></span>
+              <span className="mb-0.5 block">Motivo del ajuste <span className="text-gray-400">(opcional; queda en el Seguimiento)</span></span>
               <textarea value={motivo} onChange={e => setMotivo(e.target.value)} rows={2}
                 className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-sm" placeholder="Ej.: el enlace del CRM no trajo la escala; confirmado con el jefe de grupo" />
             </label>
@@ -187,7 +187,7 @@ export default function AjusteEscaleraModal({ titularId, contrato, onClose, onGu
               <span className="text-xs text-gray-500">{cambiados.length ? `${cambiados.length} campo(s) modificado(s)` : 'Sin cambios'}</span>
               <div className="flex gap-2">
                 <button type="button" onClick={onClose} disabled={guardando} className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Cancelar</button>
-                <button type="button" onClick={guardar} disabled={guardando || !cambiados.length || motivo.trim().length < 10}
+                <button type="button" onClick={guardar} disabled={guardando || !cambiados.length}
                   className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
                   {guardando ? 'Guardando…' : 'Guardar'}
                 </button>

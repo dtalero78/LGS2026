@@ -9,7 +9,27 @@
  * él). Lo que queda POR DEBAJO de un nivel con nombre no se toca (si la persona es Jefe de
  * Grupo, su Full Executive sigue vacío) ni lo que está POR ENCIMA del gerente.
  */
-export function completarEscala<T extends { fe?: string | null; tm?: string | null; ge?: string | null }>(escala: T): T {
+/**
+ * Usuarios genéricos del CRM que en realidad son una persona. «SALES OCEANO OCEANO» es el
+ * Sales Manager de la filial África en el CRM = Patricio Donoso (confirmado 2026-12-02).
+ */
+const ALIAS_ESCALA: Record<string, string> = {
+  'SALES OCEANO OCEANO': 'Patricio Donoso',
+}
+const claveAlias = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase()
+
+/** Reemplaza un nombre de la escala por la persona real si es un usuario genérico del CRM. */
+export function nombreRealEscala<V extends string | null | undefined>(v: V): V | string {
+  if (!v) return v
+  return ALIAS_ESCALA[claveAlias(String(v))] ?? v
+}
+
+export function completarEscala<T extends { fe?: string | null; tm?: string | null; ge?: string | null }>(entrada: T): T {
+  const escala = { ...entrada } as T
+  for (const k of Object.keys(escala)) {
+    const v = (escala as any)[k]
+    if (typeof v === 'string') (escala as any)[k] = nombreRealEscala(v)
+  }
   const ge = String(escala.ge ?? '').trim()
   if (!ge) return escala
   const niveles: ('fe' | 'tm')[] = ['fe', 'tm']
