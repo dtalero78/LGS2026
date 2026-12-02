@@ -307,7 +307,7 @@ function BloqueoContratoContent() {
       {/* Modal de confirmación */}
       {step === 'confirming' && lookup && lookup.valid && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start gap-3">
               <ExclamationTriangleIcon className="h-6 w-6 text-red-600 flex-shrink-0" />
               <div>
@@ -321,7 +321,7 @@ function BloqueoContratoContent() {
                 </p>
               </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setStep('ready')}

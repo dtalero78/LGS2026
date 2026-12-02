@@ -162,7 +162,7 @@ export default function ExtensionVigencia({
       {/* ── Modal Extender Vigencia ─────────────────────────────────────── */}
       {showExtensionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900">Extender Vigencia</h3>
             <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-800">
               Vigencia actual:{' '}

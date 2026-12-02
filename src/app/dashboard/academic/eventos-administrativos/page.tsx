@@ -767,7 +767,7 @@ export default function EventosAdministrativosPage() {
         {/* Modal Eliminar */}
         {deleteTarget && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-60">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
                 {deleteTarget.kind === 'group' ? 'Eliminar grupo entero' : 'Eliminar este advisor'}
               </h3>
@@ -777,7 +777,7 @@ export default function EventosAdministrativosPage() {
                   : `Se eliminará solo la fila de ${deleteTarget.item.advisorNombre || deleteTarget.item.advisorId}. El resto del grupo permanece.`
                 }
               </p>
-              <div className="flex justify-end gap-2">
+              <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
                 <button type="button" onClick={() => setDeleteTarget(null)} disabled={deleting}
                   className="px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
                   Cancelar

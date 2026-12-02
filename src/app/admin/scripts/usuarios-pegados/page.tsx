@@ -519,7 +519,7 @@ function UsuariosPegadosContent() {
       {/* Modal de confirmación */}
       {showConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-lg w-full p-6">
+          <div className="bg-white rounded-lg max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <ExclamationTriangleIcon className="h-6 w-6 text-red-600" />
@@ -573,7 +573,7 @@ function UsuariosPegadosContent() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={cancelConfirm}

@@ -39,7 +39,7 @@ export default function SuspendidaBadge({ show, suspenddata, suspendcount }: Sus
 
       {open && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900">
                 Suspensión administrativa
@@ -103,7 +103,7 @@ export default function SuspendidaBadge({ show, suspenddata, suspendcount }: Sus
               </div>
             )}
 
-            <div className="mt-5 flex justify-end">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end">
               <button
                 type="button"
                 onClick={() => setOpen(false)}

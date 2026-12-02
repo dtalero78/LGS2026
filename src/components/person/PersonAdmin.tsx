@@ -2104,7 +2104,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       {/* Confirmación de cambios del beneficiario */}
       {showConfirmChangesModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
-          <div className="bg-white rounded-lg p-6 max-w-lg w-full">
+          <div className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900 mb-1">Confirmar cambios</h3>
             <p className="text-sm text-gray-600 mb-4">
               Vas a modificar {pendingChanges.length === 1 ? 'el siguiente campo' : `los siguientes ${pendingChanges.length} campos`} del beneficiario. Revisá antes de guardar.
@@ -2154,7 +2154,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-1">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowConfirmChangesModal(false)}
@@ -2187,7 +2187,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       {/* Delete Confirmation Modal */}
       {showDeleteModal && beneficiaryToDelete && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="mb-4">
               <h3 className="text-lg font-medium text-gray-900">
                 Eliminar Beneficiario
@@ -2237,7 +2237,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       {/* Protección de Historial Modal (automático, informativo) */}
       {proteccionModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-lg w-full mx-4">
+          <div className="bg-white rounded-lg p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center mb-3">
               <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center mr-3 ${proteccionStatus === 'error' ? 'bg-red-100' : proteccionStatus === 'done' ? 'bg-emerald-100' : 'bg-amber-100'}`}>
                 <span className="text-xl">{proteccionStatus === 'error' ? '⚠️' : proteccionStatus === 'done' ? '✅' : '📚'}</span>
@@ -2301,7 +2301,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       {/* Estado Change Confirmation Modal */}
       {showEstadoModal && pendingEstado && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center mb-4">
               <div className="flex-shrink-0">
                 <div className={`h-8 w-8 rounded-full flex items-center justify-center ${originalEstado === 'Aprobado' ? 'bg-red-100' : 'bg-blue-100'}`}>
@@ -2461,7 +2461,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
         const btnColor = activate ? 'bg-green-600 hover:bg-green-700' : 'bg-yellow-600 hover:bg-yellow-700'
         return (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center mb-4">
                 <div className={`h-8 w-8 rounded-full flex items-center justify-center ${headerColor}`}>
                   <span className="text-base">{activate ? '✓' : '⚠️'}</span>
@@ -2553,7 +2553,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       {/* Modal: beneficiario que aún no es usuario académico */}
       {beneficiarioDuplicado && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-red-700">Ya hay un beneficiario activo con ese documento</h3>
             {beneficiarioDuplicado.mensaje ? (
               <p className="text-sm text-gray-700">{beneficiarioDuplicado.mensaje}</p>
@@ -2569,7 +2569,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
               Una persona solo puede ser beneficiaria de un contrato vigente. Para agregarla aquí, el otro contrato debe
               estar finalizado, anulado o retractado.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               {beneficiarioDuplicado.titularId && (
                 <a
                   href={`/person/${encodeURIComponent(beneficiarioDuplicado.titularId)}`}

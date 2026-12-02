@@ -264,7 +264,7 @@ export default function GenerarContratoPage() {
         {/* Confirm modal */}
         {showConfirm && titular && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-60">
-            <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl">
+            <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-semibold text-gray-900 mb-3">
                 Regenerar PDF y sobreescribir Drive
               </h3>
@@ -273,7 +273,7 @@ export default function GenerarContratoPage() {
                 ({fullName(titular) || titular._id}) y se subirá al Drive, sobreescribiendo
                 el archivo existente del titular. <strong>NO se enviará WhatsApp.</strong>
               </p>
-              <div className="flex justify-end gap-2">
+              <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowConfirm(false)}

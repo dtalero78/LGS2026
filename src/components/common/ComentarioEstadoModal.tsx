@@ -37,7 +37,7 @@ export default function ComentarioEstadoModal({
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4 text-left" onClick={() => !enviando && onClose()}>
-      <div className="w-full max-w-lg rounded-xl bg-white p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-lg rounded-xl bg-white p-5 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <h3 className="text-lg font-semibold text-gray-900">{titulo}</h3>
         {descripcion && <div className="mt-1 text-sm text-gray-600">{descripcion}</div>}
         <label className="mt-4 block text-sm font-medium text-gray-700">
@@ -51,7 +51,7 @@ export default function ComentarioEstadoModal({
         <p className={`mt-1 text-xs ${ok ? 'text-gray-500' : 'text-amber-700'}`}>
           {ok ? 'Queda en el Seguimiento con tu nombre, fecha y hora.' : `Mínimo ${MIN_COMENTARIO_ESTADO} caracteres (${largo}/${MIN_COMENTARIO_ESTADO}).`}
         </p>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="sticky bottom-0 -mx-5 -mb-5 px-5 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={enviando}
             className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
           <button type="button" onClick={confirmar} disabled={!ok || enviando}

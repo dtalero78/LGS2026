@@ -172,7 +172,7 @@ export default function ConversionTitularPage() {
         {/* Modal de advertencia — ya existe un beneficiario con los datos del titular */}
         {existente && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
               <div className="flex items-start gap-3">
                 <ExclamationTriangleIcon className="h-8 w-8 text-amber-500 flex-shrink-0" />
                 <div>
@@ -189,7 +189,7 @@ export default function ConversionTitularPage() {
                 {existente.email && <p><span className="text-amber-700">Correo:</span> {existente.email}</p>}
                 {existente.celular && <p><span className="text-amber-700">Celular:</span> {existente.celular}</p>}
               </div>
-              <div className="mt-5 flex justify-end">
+              <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end">
                 <button type="button" onClick={reset}
                   className="px-4 py-2 text-sm bg-gray-800 text-white rounded-lg hover:bg-gray-900">
                   Cerrar

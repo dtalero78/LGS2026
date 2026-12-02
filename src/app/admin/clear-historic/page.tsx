@@ -358,7 +358,7 @@ export default function ClearHistoricPage() {
       {/* Audit modal — captura motivo + autorizadoPor */}
       {step === 'audit' && lookupResult?.found && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3">
               <ExclamationTriangleIcon className="h-6 w-6 text-orange-500" />
               <h2 className="text-lg font-bold text-gray-900">Datos de auditoría</h2>
@@ -397,7 +397,7 @@ export default function ClearHistoricPage() {
               </div>
             </div>
             {auditError && <p className="text-sm text-red-600">{auditError}</p>}
-            <div className="flex gap-3 justify-end">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex gap-3 justify-end">
               <button type="button" onClick={() => setStep('found')}
                 className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
                 Atrás
@@ -418,7 +418,7 @@ export default function ClearHistoricPage() {
       {/* Resumen y confirmación final — mismo estilo que Reiniciar Nivel */}
       {step === 'confirm' && lookupResult?.found && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3">
               <ExclamationTriangleIcon className="h-6 w-6 text-red-500" />
               <h2 className="text-lg font-bold text-gray-900">Resumen de la acción</h2>

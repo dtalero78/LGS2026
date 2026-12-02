@@ -739,7 +739,7 @@ function RegistrarSesionButton({
           si hay inscritos pero ninguno con asistencia marcada. */}
       {step === 'confirmSinAsistentes' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-60">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-amber-900 mb-3 flex items-center gap-2">
               <ExclamationTriangleIcon className="h-6 w-6 text-amber-600" />
               ¿Ningún estudiante asistió?
@@ -753,7 +753,7 @@ function RegistrarSesionButton({
                 <li>Continuarás al paso de Time Out + Notas.</li>
               </ul>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setStep('idle')}
@@ -776,7 +776,7 @@ function RegistrarSesionButton({
       {/* Modal B: registrar (Time Out + Notas) */}
       {step === 'registrar' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-60">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-3">
               Registrar Sesión
               {sinAsistentes && (
@@ -818,7 +818,7 @@ function RegistrarSesionButton({
 
             {err && <div className="mb-3 text-sm text-red-600">{err}</div>}
 
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => { setStep('idle'); setSinAsistentes(false) }}
@@ -845,7 +845,7 @@ function RegistrarSesionButton({
           cuando hay nextSibling pendiente. */}
       {step === 'postCierreCompartido' && nextSibling && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-60">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-emerald-900 mb-2 flex items-center gap-2">
               ✓ Sesión {evento.nivel || ''} registrada
             </h3>
@@ -860,7 +860,7 @@ function RegistrarSesionButton({
                 Tu Time Out y notas quedan pre-llenadas con los valores que acabas de registrar.
               </p>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={terminarFlujo}

@@ -721,7 +721,7 @@ export default function StudentGeneral({ student, isSuspendida }: StudentGeneral
       {/* Password Change Confirmation Modal */}
       {showPasswordConfirm && (
         <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-medium text-gray-900 mb-2">Confirmar cambio de clave</h3>
             <p className="text-sm text-gray-600 mb-1">
               Vas a cambiar la clave de login de <strong>{student.primerNombre} {student.primerApellido}</strong>.
@@ -732,7 +732,7 @@ export default function StudentGeneral({ student, isSuspendida }: StudentGeneral
             <p className="text-xs text-amber-600 mb-4">
               Esto actualizará la clave en ACADEMICA y en el sistema de login (USUARIOS_ROLES).
             </p>
-            <div className="flex justify-end gap-3">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-3">
               <button
                 onClick={() => setShowPasswordConfirm(false)}
                 disabled={savingPassword}
@@ -756,7 +756,7 @@ export default function StudentGeneral({ student, isSuspendida }: StudentGeneral
       {/* Modal: Franquicia SENCE — confirmación del toggle (marcar / desmarcar) */}
       {showDesmarcar && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
               {sence ? 'Desmarcar Franquicia SENCE' : 'Marcar Franquicia SENCE'}
             </h3>
@@ -790,7 +790,7 @@ export default function StudentGeneral({ student, isSuspendida }: StudentGeneral
       {/* Modal: Ingresar código SENCE (2 pasos) */}
       {showCodeModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-3">Código Franquicia SENCE</h3>
             {!codeConfirm ? (
               <>

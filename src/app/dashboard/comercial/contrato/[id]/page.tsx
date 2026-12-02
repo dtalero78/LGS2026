@@ -1111,7 +1111,7 @@ export default function ContratoDetailPage() {
               {/* Confirmación al cerrar: recordar firmar / enviar / imprimir */}
               {showCloseConfirm && (
                 <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
-                  <div className="bg-white rounded-lg p-6 max-w-md w-full shadow-2xl">
+                  <div className="bg-white rounded-lg p-6 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">¿Cerrar el contrato?</h3>
                     <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                       ⚠️ Asegúrese de que el contrato esté <b>firmado</b> y <b>enviado al usuario</b>, y si así lo requiere, <b>imprimirlo</b>.

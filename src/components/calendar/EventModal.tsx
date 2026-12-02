@@ -1247,7 +1247,7 @@ export default function EventModal({
       {/* Modal de confirmación de cambio de advisor (Ctrl Horas hook) */}
       {pendingAdvisorChange && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black bg-opacity-60">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
               ⚠️ Confirmar cambio de advisor
             </h3>
@@ -1297,7 +1297,7 @@ export default function EventModal({
                 placeholder="Ej: el advisor original tuvo un imprevisto familiar"
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={cancelAdvisorReassignment}
@@ -1323,7 +1323,7 @@ export default function EventModal({
           las inscripciones o crear un evento nuevo con el nivel correcto. */}
       {nivelChangeBlocked && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black bg-opacity-60">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
               🚫 No se puede cambiar el nivel
             </h3>
@@ -1340,7 +1340,7 @@ export default function EventModal({
             <p className="text-xs text-gray-500 mb-4">
               Para cambiar el nivel: cancela las inscripciones primero, o crea un evento nuevo con el nivel correcto.
             </p>
-            <div className="flex justify-end">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end">
               <button
                 type="button"
                 onClick={() => setNivelChangeBlocked(null)}
@@ -1357,7 +1357,7 @@ export default function EventModal({
           si inscritos === 0. Botón Confirmar / Cancelar. No pide motivo. */}
       {pendingNivelChange && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black bg-opacity-60">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
               ⚠️ Confirmar cambio de nivel
             </h3>
@@ -1378,7 +1378,7 @@ export default function EventModal({
             <p className="text-xs text-emerald-700 mb-4">
               ✓ Evento sin inscritos — el cambio es seguro.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={cancelNivelChange}

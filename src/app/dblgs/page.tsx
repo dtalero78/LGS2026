@@ -1275,13 +1275,13 @@ function DblgsPage() {
       {/* ── Delete Confirm Modal ─────────────────────────────── */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <h2 className="text-lg font-semibold text-gray-900 mb-2">Confirmar eliminación</h2>
             <p className="text-sm text-gray-600 mb-4">
               ¿Estás seguro de eliminar <strong>{selectedRows.size}</strong> fila(s) de <strong>{selectedTable}</strong>?
               Esta acción no se puede deshacer.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"

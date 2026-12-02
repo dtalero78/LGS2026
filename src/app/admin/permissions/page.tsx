@@ -537,7 +537,7 @@ export default function PermissionsAdminPage() {
         {/* Create Role Modal */}
         {showCreateRoleModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+            <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold text-gray-900">Crear Nuevo Rol</h2>
                 <button onClick={() => { setShowCreateRoleModal(false); setNewRoleName(''); setNewRoleDescription(''); }} className="text-gray-400 hover:text-gray-600">

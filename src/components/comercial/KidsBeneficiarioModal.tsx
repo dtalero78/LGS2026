@@ -469,7 +469,7 @@ export default function KidsBeneficiarioModal({
       {/* Modal de edad vs curso */}
       {alertaEdad && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black bg-opacity-50" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-red-700">
               {alertaEdad.sugerido ? 'La edad no corresponde al curso' : 'No cumple la edad para Kids'}
             </h3>
@@ -488,7 +488,7 @@ export default function KidsBeneficiarioModal({
                 Los cursos Kids son para niños de <strong>6 a 13 años</strong> (Junior 6–9, Youngster 10–13). Revise la fecha de nacimiento; si es correcta, no puede inscribirse en Kids.
               </p>
             )}
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
               <button type="button" onClick={() => setAlertaEdad(null)}
                 className="px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
                 {alertaEdad.sugerido ? 'Revisar fecha de nacimiento' : 'Entendido'}

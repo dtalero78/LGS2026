@@ -1437,7 +1437,7 @@ function CrearContratoContent() {
               {/* Aviso: el correo no existe en el CRM */}
               {asesorCrm.modal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                  <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+                  <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
                     <h3 className="text-lg font-bold text-amber-700">⚠️ Asesor no encontrado en el CRM</h3>
                     <p className="mt-3 text-sm text-gray-700">
                       El correo <strong>{titular.asesor}</strong> no existe en el CRM para <strong>{titular.plataforma}</strong>.
@@ -1446,7 +1446,7 @@ function CrearContratoContent() {
                       <strong>Consulte a su líder</strong>, no olvide su <strong>filial</strong> y coloque su <strong>nombre completo</strong>.
                       <br />Continue con el proceso.
                     </p>
-                    <div className="mt-5 flex justify-end">
+                    <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end">
                       <button
                         type="button"
                         onClick={() => setAsesorCrm(a => ({ ...a, modal: false }))}
@@ -2768,7 +2768,7 @@ function CrearContratoContent() {
         {/* Modal: confirmar que el contrato es para un usuario SENCE (guard del botón) */}
         {showSenceConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-bold text-gray-900">Confirmar contrato SENCE</h3>
               <div className="rounded-lg bg-sky-50 border border-sky-200 px-3 py-3 text-sm text-sky-900">
                 Este contrato <strong>se realizará para un usuario que se inscribió o se inscribirá en SENCE</strong> (Servicio Nacional de Capacitación y Empleo).
@@ -2817,7 +2817,7 @@ function CrearContratoContent() {
         {/* Modal: protección de historial (beneficiarios con ficha académica previa) */}
         {proteccionCasos.length > 0 && proteccionCtx && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-xl">📚</div>
                 <h3 className="text-lg font-bold text-gray-900">Ya tomaron el programa antes</h3>
@@ -2877,7 +2877,7 @@ function CrearContratoContent() {
         {/* Modal: confirmar creación sin beneficiarios (nadie tomará clases) */}
         {showNoBenefConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-bold text-gray-900">⚠️ Sin beneficiarios</h3>
               <p className="text-sm text-gray-700">
                 Este contrato <strong>no tiene beneficiarios</strong> y el titular <strong>no es
@@ -2914,7 +2914,7 @@ function CrearContratoContent() {
         {/* Confirmación de creación: muestra estado del titular + lista de beneficiarios */}
         {showCreateConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-bold text-gray-900">Confirmar creación del contrato</h3>
 
               {/* Chips de las opciones estructurales del contrato */}
@@ -3014,7 +3014,7 @@ function CrearContratoContent() {
         {/* Aviso: beneficiario(s) en blanco al intentar crear */}
         {showBlankBenefWarning && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-bold text-gray-900">⚠️ Beneficiario sin información</h3>
               <p className="text-sm text-gray-700">
                 Hay <strong>{beneficiarios.filter(isBeneficiarioBlank).length} beneficiario(s) sin datos</strong>.

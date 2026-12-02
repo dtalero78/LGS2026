@@ -375,7 +375,7 @@ export default function ExamInternPage({
         {/* ── Modal Aplicar Confirmación ─────────────────────────────────── */}
         {showModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-bold text-gray-900">⚠️ Aplicar Confirmación {displayName}</h3>
 
               <div>
@@ -437,7 +437,7 @@ export default function ExamInternPage({
                 Esta acción es <strong>IRREVERSIBLE</strong>. Verifica las casillas antes de continuar.
               </p>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}

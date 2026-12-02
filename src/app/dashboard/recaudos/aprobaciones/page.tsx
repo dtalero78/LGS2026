@@ -367,7 +367,7 @@ export default function RecaudosAprobacionesPage() {
         {/* Modal de confirmación */}
         {showConfirm && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => !assigning && setShowConfirm(false)}>
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-purple-600" /> Confirmar asignación masiva
               </h3>
@@ -378,7 +378,7 @@ export default function RecaudosAprobacionesPage() {
               <p className="mt-3 text-xs text-gray-500">
                 Solo se asignan contratos sin gestor previo. Esta acción actualiza el gestor de recaudo de cada titular seleccionado.
               </p>
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
                 <button type="button" onClick={() => setShowConfirm(false)} disabled={assigning}
                   className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded hover:bg-gray-200 disabled:opacity-50">Cancelar</button>
                 <button type="button" onClick={doAssign} disabled={assigning}

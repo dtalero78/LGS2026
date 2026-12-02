@@ -972,7 +972,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
       {/* ── Validar Pago (captura # Factura) ───────────────────────────────── */}
       {validateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900">✅ Validar Pago</h3>
             <p className="text-sm text-gray-600">
               Confirma la validación del pago{validateModal.numCuota != null ? ` (cuota ${validateModal.numCuota})` : ''}.
@@ -995,7 +995,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
             <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
               ⚠️ Una vez validado, el pago no se puede editar ni eliminar.
             </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => { setValidateModal(null); setFacturaInput('') }}
@@ -1020,12 +1020,12 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
       {/* ── Confirm Delete Pago ────────────────────────────────────────────── */}
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900">⚠️ Eliminar Pago</h3>
             <p className="text-sm text-gray-600">
               ¿Confirmas eliminar este pago ({confirmDelete.nombre})? Esta acción es irreversible.
             </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
@@ -1136,7 +1136,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
       {/* ── Modal Cambio Estado Cartera ──────────────────────────────────── */}
       {showCarteraModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900">🔄 Cambio Estado Cartera</h3>
 
             {/* Warning */}
@@ -1200,7 +1200,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
               </span>
             </label>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowCarteraModal(false)}
@@ -1228,7 +1228,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
       {/* ── Modal Asignar Ejecutivo de Recaudos ──────────────────────────── */}
       {showAssignModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900">💼 Asignar Ejecutivo de Recaudos</h3>
             <p className="text-sm text-gray-500">
               Selecciona un usuario con rol Recaudo (Asistente o Jefe). Solo se muestran usuarios activos.
@@ -1257,7 +1257,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowAssignModal(false)}
@@ -1282,7 +1282,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
       {/* ── Modal: marca Opcional (definitiva o temporal) ─────────────────── */}
       {showOpcionalModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-5">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-900 mb-1">Marcar como Opcional</h3>
             <p className="text-sm text-gray-500 mb-4">
               El titular quedará destacado con <strong>OPC</strong> en la vista de Recaudos.
@@ -1340,7 +1340,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
               </label>
             )}
 
-            <div className="flex justify-end gap-3">
+            <div className="sticky bottom-0 -mx-5 -mb-5 px-5 py-4 bg-white border-t border-gray-100 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowOpcionalModal(false)}
@@ -1365,7 +1365,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
       {/* ── Modal Estado de Cuenta (elige Mes o Total → genera PDF con clave) ── */}
       {showEstadoCuenta && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900">📄 Estado de Cuenta</h3>
             <p className="text-sm text-gray-500">
               Genera el estado de cuenta del titular en PDF. El archivo sale
@@ -1404,7 +1404,7 @@ export default function PersonFinancial({ person, financialData }: PersonFinanci
               </label>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowEstadoCuenta(false)}

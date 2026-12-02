@@ -92,7 +92,7 @@ export default function CertificadosModal({ baseUrl, onClose }: { baseUrl: strin
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
             <AcademicCapIcon className="h-5 w-5 text-blue-600" /> Certificados
@@ -161,7 +161,7 @@ export default function CertificadosModal({ baseUrl, onClose }: { baseUrl: strin
 
       {verBloqueo && bloqueo && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-red-700 flex items-center gap-2">
                 <ExclamationTriangleIcon className="h-5 w-5" /> Certificado bloqueado
@@ -198,7 +198,7 @@ export default function CertificadosModal({ baseUrl, onClose }: { baseUrl: strin
               Para habilitar el certificado debe ponerse al día con los pagos. Si ya pagó, comuníquese con el área de
               Recaudos para que registre el pago.
             </p>
-            <div className="flex justify-end">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end">
               <button type="button" onClick={() => setVerBloqueo(false)}
                 className="px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-medium hover:bg-gray-900">
                 Entendido

@@ -452,7 +452,7 @@ export default function UsuariosMoraPage() {
 
         {desbloquear && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <Unlock className="w-5 h-5 text-green-600" /> Desbloquear certificado
               </h3>
@@ -467,7 +467,7 @@ export default function UsuariosMoraPage() {
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm" />
                 <p className="text-xs text-gray-400 mt-1">Mínimo 10 caracteres. Queda registrado con su usuario y la fecha.</p>
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white border-t border-gray-100 flex justify-end gap-2">
                 <button type="button" onClick={() => setDesbloquear(null)} disabled={saving}
                   className="px-4 py-2 rounded-lg border text-sm hover:bg-gray-50">Cancelar</button>
                 <button type="button" onClick={confirmarDesbloqueo} disabled={saving || motivo.trim().length < 10}
