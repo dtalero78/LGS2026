@@ -46,7 +46,7 @@ async function approveOnePerson(
   if (person.aprobacion === 'Aprobado') {
     console.log(`ℹ️ [Approve] ${person.primerNombre} ya está aprobado, saltando`);
     const existingAcademic = await queryOne(
-      `SELECT "_id" FROM "ACADEMICA" WHERE "numeroId" = $1 LIMIT 1`,
+      `SELECT "_id" FROM "ACADEMICA" WHERE "numeroId" = $1 ORDER BY COALESCE("estadoInactivo", false) ASC, "_createdDate" DESC LIMIT 1`,
       [person.numeroId]
     );
     return {
@@ -138,7 +138,7 @@ async function approveOnePerson(
 
   if (person.tipoUsuario === 'BENEFICIARIO' && !esKids) {
     const existingAcademic = await queryOne(
-      `SELECT "_id" FROM "ACADEMICA" WHERE "numeroId" = $1 LIMIT 1`,
+      `SELECT "_id" FROM "ACADEMICA" WHERE "numeroId" = $1 ORDER BY COALESCE("estadoInactivo", false) ASC, "_createdDate" DESC LIMIT 1`,
       [person.numeroId]
     );
 

@@ -106,7 +106,7 @@ export const GET = handler(async (
       // Check if each beneficiary exists in ACADEMICA (+ su nivel real).
       for (const ben of beneficiaries) {
         const academicCheck = await queryOne<{ _id: string; nivel: string | null }>(
-          `SELECT "_id", "nivel" FROM "ACADEMICA" WHERE "numeroId" = $1 LIMIT 1`,
+          `SELECT "_id", "nivel" FROM "ACADEMICA" WHERE "numeroId" = $1 ORDER BY COALESCE("estadoInactivo", false) ASC, "_createdDate" DESC LIMIT 1`,
           [ben.numeroId]
         );
 

@@ -50,7 +50,7 @@ class AcademicaRepositoryClass extends BaseRepository {
    */
   async findByNumeroId(numeroId: string) {
     const row = await queryOne(
-      `SELECT * FROM "ACADEMICA" WHERE "numeroId" = $1`,
+      `SELECT * FROM "ACADEMICA" WHERE "numeroId" = $1 ORDER BY COALESCE("estadoInactivo", false) ASC, "_createdDate" DESC LIMIT 1`,
       [numeroId]
     );
     return this.parse(row);

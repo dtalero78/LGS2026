@@ -138,7 +138,7 @@ async function loadInfo(id: string): Promise<{ academicaId: string; contrato: st
   if (!acad) {
     // El id puede venir como PEOPLE._id (detalle admin) → resolver por numeroId.
     const person = await queryOne<any>(`SELECT "numeroId" FROM "PEOPLE" WHERE "_id" = $1`, [id]);
-    if (person?.numeroId) acad = await queryOne<any>(`${SEL} FROM "ACADEMICA" WHERE "numeroId" = $1 LIMIT 1`, [person.numeroId]);
+    if (person?.numeroId) acad = await queryOne<any>(`${SEL} FROM "ACADEMICA" WHERE "numeroId" = $1 ORDER BY COALESCE("estadoInactivo", false) ASC, "_createdDate" DESC LIMIT 1`, [person.numeroId]);
   }
   if (!acad) throw new NotFoundError('ACADEMICA', id);
 
