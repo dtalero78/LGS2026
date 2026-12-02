@@ -10,13 +10,13 @@
 
 import { LISTO_APROBACION, REQUISITOS_INCOMPLETOS } from '@/lib/estado-aprobacion'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import {
   ArrowPathIcon, ArrowDownTrayIcon, ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon, MagnifyingGlassIcon, FunnelIcon,
   XMarkIcon, ArrowTopRightOnSquareIcon, CalendarDaysIcon, TableCellsIcon, RectangleStackIcon,
-  ArrowsPointingOutIcon, ArrowUturnLeftIcon, PencilSquareIcon, ClockIcon, PresentationChartBarIcon, NoSymbolIcon, TrashIcon, HandRaisedIcon,
+  ArrowUturnLeftIcon, PencilSquareIcon, ClockIcon, PresentationChartBarIcon, NoSymbolIcon, TrashIcon, HandRaisedIcon,
 } from '@heroicons/react/24/outline'
-import DashboardLayout from '@/components/layout/DashboardLayout'
 import { PermissionGuard } from '@/components/permissions'
 import { AprobacionPermission, PersonPermission } from '@/types/permissions'
 import SeguimientoContratoModal from '@/components/common/SeguimientoContratoModal'
@@ -273,61 +273,43 @@ export default function LibroProduccionPage() {
   const tab: Tab | null = tabSel && TABS.some(t => t[0] === tabSel) ? tabSel : (TABS[0]?.[0] ?? null)
   const esHoja = tab === 'libro' || tab === 'sinFirmar' || tab === 'rechazados' || tab === 'canje' || tab === 'papelera'
   const [detalleGestion, setDetalleGestion] = useState<{ id: string; ids: string[] } | null>(null)
-  // Pantalla completa: la hoja cubre todo (sin sidebar ni encabezado) y, si el
-  // navegador lo permite, también entra en su modo de pantalla completa.
-  const [completa, setCompleta] = useState(false)
-  const abrirCompleta = () => {
-    setCompleta(true)
-    document.documentElement.requestFullscreen?.().catch(() => { /* la capa basta */ })
-  }
-  const volver = () => {
-    setCompleta(false)
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
-  }
+  // El libro se muestra siempre como hoja a pantalla completa (igual que en Mosaico): sin menú
+  // lateral ni buscador, con el botón «Volver» que regresa al Dashboard.
+  const router = useRouter()
+  const completa = true
+  const volver = () => router.push("/")
   useEffect(() => {
-    if (!completa) return
     const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    document.body.style.overflow = "hidden"
     return () => { document.body.style.overflow = prev }
-  }, [completa])
+  }, [])
 
-  // La misma hoja pasa a cubrir la pantalla (no se vuelve a montar: conserva datos y filtros).
   return (
-    <DashboardLayout>
+    <>
       <PermissionGuard permission={AprobacionPermission.LIBRO_PRODUCCION_VER} showDefaultMessage>
-        <div className={completa ? 'fixed inset-0 z-[60] bg-gray-50 overflow-auto p-4 space-y-3' : 'space-y-4'}>
-          {completa ? (
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-xl font-bold text-gray-900">Libro de Producción{tab === 'sinFirmar' ? ' · Por resolver' : tab === 'rechazados' ? ' · Rechazados' : tab === 'papelera' ? ' · Papelera' : tab === 'canje' ? ' · Canje' : ''}</h1>
+        <div className="fixed inset-0 z-[60] bg-gray-50 overflow-auto p-4 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Libro de Producción</h1>
+              <p className="text-sm text-gray-500">Contratos por vigencia comercial, con sus beneficiarios. Fuente: la plataforma (estado, pagos y plan en vivo).</p>
+            </div>
             <button type="button" onClick={volver}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-md hover:bg-indigo-700">
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
               <ArrowUturnLeftIcon className="h-4 w-4" /> Volver
             </button>
-          </div>
-          ) : (<>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Libro de Producción</h1>
-            <p className="text-sm text-gray-500">Contratos por vigencia comercial, con sus beneficiarios. Fuente: la plataforma (estado, pagos y plan en vivo).</p>
           </div>
           <div className="flex items-end gap-2 border-b border-gray-200">
             {TABS.map(([k, label, Icon]) => (
               <button key={k} type="button" onClick={() => setTab(k)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? "border-indigo-600 text-indigo-700" : "border-transparent text-gray-500 hover:text-gray-700"}`}>
                 <Icon className="h-4 w-4" /> {label}
               </button>
             ))}
-            {esHoja && (
-              <button type="button" onClick={abrirCompleta} title="Ver el libro en pantalla completa, sin el menú lateral"
-                className="ml-auto mb-1 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md hover:bg-indigo-100">
-                <ArrowsPointingOutIcon className="h-4 w-4" /> Pantalla completa
-              </button>
-            )}
           </div>
-          </>)}
           {!tab ? (permisosCargando ? null : <p className="p-10 text-center text-sm text-gray-500">No tienes permiso para ninguna pestaña del libro.</p>)
-            : esHoja ? <Libro key={tab} completa={completa} vista={tab === 'sinFirmar' ? 'resolver' : tab === 'rechazados' ? 'rechazados' : tab === 'papelera' ? 'papelera' : tab === 'canje' ? 'canje' : 'libro'} />
-            : tab === 'gestion' ? <GestionComercialPanel onAbrirContrato={(id, ids) => setDetalleGestion({ id, ids })} />
-            : tab === 'vigencias' ? <Vigencias /> : <PlanesTiposPanel />}
+            : esHoja ? <Libro key={tab} completa={completa} vista={tab === "sinFirmar" ? "resolver" : tab === "rechazados" ? "rechazados" : tab === "papelera" ? "papelera" : tab === "canje" ? "canje" : "libro"} />
+            : tab === "gestion" ? <GestionComercialPanel onAbrirContrato={(id, ids) => setDetalleGestion({ id, ids })} />
+            : tab === "vigencias" ? <Vigencias /> : <PlanesTiposPanel />}
         </div>
         {/* Contrato abierto desde la lista de matrículas de la pestaña Gestión */}
         {detalleGestion && (
@@ -336,7 +318,7 @@ export default function LibroProduccionPage() {
             onCasillas={() => {}} onComercial={() => {}} />
         )}
       </PermissionGuard>
-    </DashboardLayout>
+    </>
   )
 }
 

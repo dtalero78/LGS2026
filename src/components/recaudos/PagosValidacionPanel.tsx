@@ -985,7 +985,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal validar (verificar → pasa a Facturación) */}
       {validateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">✅ Verificar {validateModal.numCuota === 0 ? 'Inscripción' : 'Pago'}</h3>
               <button type="button" onClick={() => setValidateModal(null)} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -997,7 +997,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
               {' '}La fecha de validación quedará registrada hoy y el pago pasará a la pestaña <strong>Facturación</strong>, donde se registrará el número de factura.
             </p>
             <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">⚠️ UNA VEZ VERIFICADO, EL PAGO NO SE PUEDE EDITAR NI ELIMINAR.</p>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 flex items-center justify-end gap-3 bg-white border-t border-gray-100">
               <button type="button" onClick={() => setValidateModal(null)} disabled={validating} className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
               <button type="button" onClick={handleValidar} disabled={validating} className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50">{validating ? 'Verificando…' : 'Verificar Pago'}</button>
             </div>
@@ -1008,7 +1008,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal facturar (registra # de factura del pago verificado) */}
       {facturarModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">🧾 Facturar {facturarModal.numCuota === 0 ? 'Inscripción' : 'Pago'}</h3>
               <button type="button" onClick={cerrarFacturar} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -1115,7 +1115,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
                 )}
               </div>
             )}
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 flex items-center justify-end gap-3 bg-white border-t border-gray-100">
               <button type="button" onClick={cerrarFacturar} disabled={facturando} className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
               <button type="button" onClick={handleFacturar} disabled={facturando || subiendoFactura || !validarNumeroFactura(facturaInput).ok} className="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed">{facturando ? 'Registrando…' : 'Registrar Factura'}</button>
             </div>
@@ -1126,7 +1126,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal editar pago pendiente */}
       {editModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">✏️ Editar {editModal.numCuota === 0 ? 'Inscripción' : 'Pago'}</h3>
               <button type="button" onClick={() => setEditModal(null)} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -1163,7 +1163,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
               </div>
             </div>
             <p className="text-xs text-gray-500">El saldo se recalcula automáticamente. Solo se pueden editar pagos <strong>pendientes</strong> (no validados).</p>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 flex items-center justify-end gap-3 bg-white border-t border-gray-100">
               <button type="button" onClick={() => setEditModal(null)} disabled={editing} className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
               <button type="button" onClick={handleEditar} disabled={editing} className="px-4 py-2 text-sm font-medium text-white bg-amber-500 rounded-lg hover:bg-amber-600 disabled:opacity-50">{editing ? 'Guardando…' : 'Guardar Cambios'}</button>
             </div>
@@ -1174,7 +1174,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal aprobación masiva */}
       {bulkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">✅ Verificar {selectedCount} {cuotaTipo === 'inscripcion' ? 'inscripción(es)' : 'pago(s)'}</h3>
               <button type="button" onClick={() => !bulkValidating && setBulkModal(false)} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -1184,7 +1184,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
               La fecha de validación quedará registrada hoy y pasarán a la pestaña <strong>Facturación</strong>.
             </p>
             <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">⚠️ UNA VEZ VERIFICADOS, LOS PAGOS NO SE PUEDEN EDITAR NI ELIMINAR.</p>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 flex items-center justify-end gap-3 bg-white border-t border-gray-100">
               <button type="button" onClick={() => setBulkModal(false)} disabled={bulkValidating} className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
               <button type="button" onClick={handleBulkValidar} disabled={bulkValidating} className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50">{bulkValidating ? 'Verificando…' : `Verificar ${selectedCount}`}</button>
             </div>
@@ -1195,7 +1195,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal facturación masiva (un # de factura para todo el lote) */}
       {bulkFacturarModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">🧾 Facturar {selectedCount} pago(s)</h3>
               <button type="button" onClick={() => !bulkFacturando && setBulkFacturarModal(false)} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -1229,7 +1229,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
                 <p className="text-xs text-gray-400 italic">Sin archivo (opcional).</p>
               )}
             </div>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 flex items-center justify-end gap-3 bg-white border-t border-gray-100">
               <button type="button" onClick={() => setBulkFacturarModal(false)} disabled={bulkFacturando} className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
               <button type="button" onClick={handleBulkFacturar} disabled={bulkFacturando || bulkSubiendo || !validarNumeroFactura(bulkFactura).ok} className="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed">{bulkFacturando ? 'Facturando…' : `Facturar ${selectedCount}`}</button>
             </div>
@@ -1240,7 +1240,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal documentos */}
       {docsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">📎 {docsModal.numCuota === 0 ? 'Documentos de la inscripción' : 'Documentos del pago'}</h3>
               <button type="button" onClick={() => setDocsModal(null)} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -1275,7 +1275,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       {/* Modal leer recibo de inscripción */}
       {reciboModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">📄 Recibo de inscripción</h3>
               <button type="button" onClick={() => setReciboModal(null)} title="Cerrar" className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
@@ -1360,7 +1360,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
 
             <p className="text-[11px] text-gray-400">La lectura es un apoyo — revisa los datos antes de guardar. Se guardan en el financiero del contrato y como recibo de inscripción del contrato.</p>
 
-            <div className="flex items-center justify-end gap-3 pt-1">
+            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 flex items-center justify-end gap-3 bg-white border-t border-gray-100">
               <button type="button" onClick={() => setReciboModal(null)} disabled={reciboGuardando} className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
               <button type="button" onClick={handleGuardarRecibo} disabled={reciboGuardando || reciboSubiendo || reciboLeyendo}
                 className="px-4 py-2 text-sm font-medium text-white bg-teal-600 rounded-lg hover:bg-teal-700 disabled:opacity-50">{reciboGuardando ? 'Guardando…' : 'Guardar en financiero'}</button>
