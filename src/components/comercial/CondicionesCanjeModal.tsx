@@ -12,6 +12,11 @@ export function leerCondicionesCanje(raw: unknown): string[] {
   } catch { return [] }
 }
 
+/** Condición única que se coloca cuando el canje es de un Funcionario. */
+export const BENEFICIO_EMPRESARIAL = 'Beneficio Empresarial'
+export const esFuncionario = (lista: string[]) =>
+  lista.map(c => c.trim()).filter(Boolean).length === 1 && lista.some(c => c.trim() === BENEFICIO_EMPRESARIAL)
+
 interface Props {
   open: boolean
   titularId: string
@@ -59,7 +64,7 @@ export default function CondicionesCanjeModal({ open, titularId, subtitulo, cond
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok || j?.success === false) throw new Error(j?.error || `Error ${r.status}`)
-      toast.success('Condiciones del canje actualizadas')
+      toast.success('Condiciones del canje actualizadas. Se está regenerando el PDF del contrato.')
       onSaved(leerCondicionesCanje(j.condicionesCanje ?? validas))
       setEditando(false)
     } catch (e: any) {
@@ -97,7 +102,13 @@ export default function CondicionesCanjeModal({ open, titularId, subtitulo, cond
             ) : <p className="text-sm text-gray-400">Este contrato no tiene condiciones registradas.</p>
           ) : (
             <>
-              {lista.map((c, i) => (
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                <input type="checkbox" checked={esFuncionario(lista)}
+                  onChange={e => setLista(e.target.checked ? [BENEFICIO_EMPRESARIAL] : [''])}
+                  className="h-4 w-4 rounded border-gray-300 text-fuchsia-600 focus:ring-fuchsia-500" />
+                Funcionario <span className="text-xs font-normal text-gray-500">(condición: {BENEFICIO_EMPRESARIAL})</span>
+              </label>
+              {!esFuncionario(lista) && lista.map((c, i) => (
                 <div key={i} className="flex items-start gap-2">
                   <span className="mt-2 w-6 text-right text-sm font-semibold text-gray-500">{i + 1}.</span>
                   <textarea
@@ -114,10 +125,10 @@ export default function CondicionesCanjeModal({ open, titularId, subtitulo, cond
                   </button>
                 </div>
               ))}
-              <button type="button" onClick={agregar}
+              {!esFuncionario(lista) && <button type="button" onClick={agregar}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-fuchsia-700 hover:text-fuchsia-900">
                 <PlusIcon className="h-4 w-4" /> Agregar condición
-              </button>
+              </button>}
             </>
           )}
         </div>

@@ -9,6 +9,7 @@ import { ComercialPermission } from '@/types/permissions'
 import { ArrowLeftIcon, ArrowRightIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { COUNTRY_CODES } from '@/lib/country-codes'
 import { formatearPersona } from '@/lib/formato-campos'
+import { BENEFICIO_EMPRESARIAL, esFuncionario } from '@/components/comercial/CondicionesCanjeModal'
 import KidsBeneficiarioModal, { KidsData } from '@/components/comercial/KidsBeneficiarioModal'
 
 // Country prefixes — catálogo completo compartido (país de residencia + prefijo derivado).
@@ -2044,8 +2045,14 @@ function CrearContratoContent() {
                         <PlusIcon className="h-4 w-4" /> Agregar condición
                       </button>
                     </div>
+                    <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                      <input type="checkbox" checked={esFuncionario(financial.condicionesCanje)}
+                        onChange={(e) => setFinancial(f => ({ ...f, condicionesCanje: e.target.checked ? [BENEFICIO_EMPRESARIAL] : [''] }))}
+                        className="h-4 w-4 rounded border-gray-300 text-fuchsia-600 focus:ring-fuchsia-500" />
+                      Funcionario <span className="text-xs font-normal text-gray-500">(condición: {BENEFICIO_EMPRESARIAL})</span>
+                    </label>
                     <div className="space-y-2">
-                      {financial.condicionesCanje.map((c, i) => (
+                      {!esFuncionario(financial.condicionesCanje) && financial.condicionesCanje.map((c, i) => (
                         <div key={i} className="flex items-start gap-2">
                           <span className="mt-2 w-6 text-right text-sm font-semibold text-gray-500">{i + 1}.</span>
                           <textarea

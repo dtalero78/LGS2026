@@ -3,6 +3,7 @@ import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
 import { requirePermission } from '@/lib/api-permissions';
 import { ComercialPermission } from '@/types/permissions';
 import { queryOne } from '@/lib/postgres';
+import { regenerarPdfTrasCambio } from '@/lib/regenerar-pdf-cambio';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors';
 
 /**
@@ -39,6 +40,9 @@ export const PUT = handlerWithStaffAuth(async (request, { params }, session) => 
     `UPDATE "PEOPLE" SET "condicionesCanje" = $1::jsonb, "_updatedDate" = NOW()
       WHERE "_id" = $2 RETURNING "condicionesCanje"`,
     [JSON.stringify(condiciones), params.id]);
+
+  // El PDF archivado lleva el texto anterior: se vuelve a generar en segundo plano.
+  regenerarPdfTrasCambio({ titularId: params.id, motivo: 'Cambio en las condiciones del canje', session });
 
   return successResponse({ condicionesCanje: row?.condicionesCanje ?? condiciones });
 });
