@@ -132,3 +132,12 @@
     display: none;
   }
 }
+
+/* Red de seguridad para modales: si el contenido de un modal centrado es más alto que la
+   pantalla, el fondo se desplaza y los botones de abajo (Guardar/Seguir…) siempre se alcanzan.
+   Sin esto, `items-center` recorta arriba y abajo y el contenido se vuelve inalcanzable.
+   Los modales con max-h + overflow propio (cuerpo con scroll y botones fijos) no se ven afectados. */
+.fixed.inset-0.items-center {
+  align-items: safe center;
+  overflow-y: auto;
+}
