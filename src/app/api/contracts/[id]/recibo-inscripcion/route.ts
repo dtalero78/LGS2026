@@ -109,15 +109,23 @@ export const POST = handlerWithAuth(async (req: NextRequest, { params }, session
   const url = String(body?.url || '').trim();
   if (!url) throw new ValidationError('url del recibo es requerida.');
 
-  const extraido = await extraerReciboDesdeUrl(url);
+  // Si la lectura con IA falla (p. ej. OpenAI sin saldo), el recibo se guarda igual
+  // sin datos leídos: subir el comprobante nunca se interrumpe por la IA.
+  let extraido: any = null;
+  let errorLectura: string | null = null;
+  try { extraido = await extraerReciboDesdeUrl(url); }
+  catch (e: any) { errorLectura = e?.message || String(e); console.warn('[recibo-inscripcion] lectura IA falló, se guarda sin leer:', errorLectura); }
   const recibo = await guardarReciboInscripcionEnPeople({
     peopleId: titular._id,
     contrato: titular.contrato,
     url,
     nombre: body?.nombre ?? null,
     tipo: body?.tipo ?? null,
-    campos: extraido,
+    campos: extraido || {},
     actor,
   });
+  if (errorLectura) {
+    return successResponse({ recibo, extraido: null, lecturaFallida: true, errorLectura, message: 'Recibo de inscripción guardado sin lectura automática.' });
+  }
   return successResponse({ recibo, extraido, message: 'Recibo de inscripción leído y guardado.' });
 });

@@ -11,6 +11,7 @@ import { PersonPermission } from '@/types/permissions'
 import RecibosDobles, { type ReciboArchivo, fmtPesos, recibosAdjuntos, sumaLeida } from '@/components/common/RecibosDobles'
 import { MAX_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibos-multiples'
 import { prepararRecibo } from '@/lib/comprimir-recibo'
+import { avisoSinLectura } from '@/components/common/avisoReciboSinLectura'
 
 // Detecta si un archivo es imagen (por su mime o su extensión en la URL).
 const fmtMB = (b: number) => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`
@@ -152,7 +153,8 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
       }).then(x => x.json())
       if (!saved?.success) throw new Error(saved?.error || 'No se pudo guardar el recibo')
       setReciboData(saved.recibo || null)
-      toast.success('Recibo de inscripción subido')
+      if (saved.lecturaFallida) avisoSinLectura('inscripcion', pagoInscripcion)
+      else toast.success('Recibo de inscripción subido')
     } catch (e: any) { toast.error(e?.message || 'Error subiendo el recibo') } finally { setUploadingRecibo(false) }
   }
 
@@ -284,7 +286,7 @@ export default function DocumentosReciboModal({ open, personId, subtitulo, onClo
                     </label>
                     {dosRecibos && (
                       <>
-                        <RecibosDobles carpetaId={personId} recibos={recibosDobles} onChange={onRecibosChange} leerConIA disabled={uploadingRecibo} />
+                        <RecibosDobles carpetaId={personId} recibos={recibosDobles} onChange={onRecibosChange} leerConIA contexto="inscripcion" disabled={uploadingRecibo} />
                         <div>
                           <label htmlFor="monto-dos-recibos" className="block text-xs font-medium text-gray-700">
                             Monto total del pago (todos los recibos juntos) <span className="text-red-500">*</span>

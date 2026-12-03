@@ -13,6 +13,10 @@ import toast from 'react-hot-toast'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import { api, handleApiError } from '@/hooks/use-api'
 
+/** «Leer correo de la matrícula» (IA) deshabilitado por ahora (2026-12-03). Poner en true para reactivarlo
+ *  (y quitar el bloqueo de POST …/escalera/leer-correo). */
+const LEER_CORREO_ACTIVO = false
+
 const CAMPOS: [string, string][] = [
   ['asesorCreadorContrato', 'Ej. Training'], ['fullExecutive', 'Full Executive'], ['jefeGrupo', 'Jefe de grupo'],
   ['gerente', 'Gerente'], ['gerenteDivision', 'Gerente división'], ['salesManager', 'Sales Manager'],
@@ -121,7 +125,7 @@ export default function AjusteEscaleraModal({ titularId, contrato, onClose, onGu
           <p className="p-10 text-center text-sm italic text-gray-400">Cargando…</p>
         ) : (
           <div className="space-y-4 px-5 py-4">
-            <details className="rounded-lg border border-indigo-200 bg-indigo-50/40 px-3 py-2" open={!lectura}>
+            {LEER_CORREO_ACTIVO && <details className="rounded-lg border border-indigo-200 bg-indigo-50/40 px-3 py-2" open={!lectura}>
               <summary className="cursor-pointer text-sm font-semibold text-indigo-800">Leer correo de la matrícula</summary>
               <div className="mt-2 space-y-2">
                 {captura ? (
@@ -147,7 +151,7 @@ export default function AjusteEscaleraModal({ titularId, contrato, onClose, onGu
                   <span className="text-[11px] text-gray-500">Solo llena el formulario: revisa y guarda.</span>
                 </div>
               </div>
-            </details>
+            </details>}
             {lectura && (
               <div className={`rounded-md px-3 py-2 text-xs ${lectura.coincideContrato === false ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`}>
                 Leído del correo{lectura.contratoCorreo ? ` (contrato ${lectura.contratoCorreo}${lectura.coincideContrato === false ? ' — NO es este contrato' : ''})` : ''}: {lectura.n} campo(s).

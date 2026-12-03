@@ -15,6 +15,7 @@ import toast from 'react-hot-toast'
 import { api } from '@/hooks/use-api'
 import { MAX_RECIBOS, MIN_RECIBOS } from '@/lib/recibos-multiples'
 import { prepararRecibo } from '@/lib/comprimir-recibo'
+import { avisoSinLectura } from '@/components/common/avisoReciboSinLectura'
 
 export interface ReciboArchivo {
   url: string
@@ -37,6 +38,8 @@ interface Props {
   /** Datos leídos de un recibo (por índice), para que el padre precargue lo que quiera. */
   onLeido?: (indice: number, extraido: any) => void
   disabled?: boolean
+  /** Para el aviso si la IA no lee: contra el valor de inscripción o contra el valor del pago. */
+  contexto?: 'inscripcion' | 'pago'
 }
 
 export const fmtPesos = (n: number) => '$ ' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(n)
@@ -56,7 +59,7 @@ export function sumaLeida(recibos: (ReciboArchivo | null)[]): number | null {
 
 const ACCEPT = 'image/jpeg,image/jpg,image/png,image/webp,image/heic,application/pdf'
 
-export default function RecibosDobles({ carpetaId, recibos, onChange, leerConIA, onLeido, disabled }: Props) {
+export default function RecibosDobles({ carpetaId, recibos, onChange, leerConIA, onLeido, disabled, contexto = 'pago' }: Props) {
   const [subiendo, setSubiendo] = useState<number | null>(null)
   // Última lista emitida: varias subidas seguidas no se pisan entre sí.
   const actual = useRef(recibos)
@@ -79,7 +82,7 @@ export default function RecibosDobles({ carpetaId, recibos, onChange, leerConIA,
           montoLeido = extraido.monto != null && Number.isFinite(Number(extraido.monto)) ? Number(extraido.monto) : null
           onLeido?.(indice, extraido)
         } catch {
-          toast.error(`No se pudo leer el recibo ${indice + 1}; quedó adjunto igual`)
+          avisoSinLectura(contexto)
         }
       }
       return { url: publicUrl, nombre: file.name, tipo: file.type, fechaSubida: new Date().toISOString(), montoLeido, extraido }

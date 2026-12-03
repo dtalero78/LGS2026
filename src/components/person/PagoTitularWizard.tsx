@@ -12,6 +12,7 @@ import { asignarPagos, simularPago, montoDe } from '@/lib/cuotas-pagos'
 import RecibosDobles, { type ReciboArchivo, sumaLeida, fmtPesos, recibosAdjuntos } from '@/components/common/RecibosDobles'
 import { MAX_RECIBOS, MIN_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibos-multiples'
 import { prepararRecibo } from '@/lib/comprimir-recibo'
+import { avisoSinLectura } from '@/components/common/avisoReciboSinLectura'
 
 interface PagoTitularWizardProps {
   isOpen: boolean
@@ -499,8 +500,15 @@ export default function PagoTitularWizard({
       const { publicUrl } = await up.json()
       // Adjunta el recibo a los documentos del pago.
       setForm(f => ({ ...f, documentosAdjuntos: [...f.documentosAdjuntos, { url: publicUrl, nombre: file.name, tipo: file.type, fechaSubida: new Date().toISOString() }] }))
-      // Extrae y prellena (sin pisar lo que ya tenga valor).
-      const d = await api.post<{ extraido: any }>('/api/postgres/recaudos/inscripcion-recibo/extraer', { url: publicUrl })
+      // Extrae y prellena (sin pisar lo que ya tenga valor). Si la IA falla, el recibo
+      // ya quedó adjunto: se avisa que verifiquen el valor a mano y el proceso sigue.
+      let d: { extraido: any }
+      try {
+        d = await api.post<{ extraido: any }>('/api/postgres/recaudos/inscripcion-recibo/extraer', { url: publicUrl })
+      } catch {
+        avisoSinLectura('pago')
+        return
+      }
       const e = d.extraido || {}
       setForm(f => ({
         ...f,

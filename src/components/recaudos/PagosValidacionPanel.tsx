@@ -32,6 +32,7 @@ import AjustesRecaudosPanel from './AjustesRecaudosPanel'
 import RecibosDobles, { type ReciboArchivo, sumaLeida, fmtPesos, recibosAdjuntos } from '@/components/common/RecibosDobles'
 import { MAX_RECIBOS, errorCantidadRecibos, etiquetaRecibos } from '@/lib/recibos-multiples'
 import { prepararRecibo } from '@/lib/comprimir-recibo'
+import { avisoSinLectura } from '@/components/common/avisoReciboSinLectura'
 
 interface DocAdjunto { url: string; nombre?: string | null; tipo?: string | null; fechaSubida?: string | null }
 
@@ -553,7 +554,10 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       })
       setReciboConfianza(e.confianza ?? null)
       toast.success('Recibo leído — revisa y confirma los datos')
-    } catch (err) { handleApiError(err, 'Error leyendo el recibo') }
+    } catch {
+      // La IA no leyó (p. ej. sin saldo): el recibo sigue adjunto y se puede guardar digitando los datos.
+      avisoSinLectura('inscripcion')
+    }
     finally { setReciboLeyendo(false) }
   }
   // Dos recibos: del recibo 1 se precargan medio/fecha/referencia/banco; el monto se digita.
@@ -1296,7 +1300,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
               </label>
               {reciboDos && (
                 <RecibosDobles carpetaId={reciboModal.idPeople} recibos={reciboDobles} onChange={onReciboDoblesChange}
-                  leerConIA onLeido={onReciboDobleLeido} disabled={reciboGuardando} />
+                  leerConIA contexto="inscripcion" onLeido={onReciboDobleLeido} disabled={reciboGuardando} />
               )}
             </div>
 
