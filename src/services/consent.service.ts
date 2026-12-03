@@ -76,7 +76,15 @@ export async function sendConsentOtp(
     `Tu código de verificación de Let's Go Speak es: *${code}*\n\n` +
     `Este código expira en 10 minutos. No lo compartas con nadie.`;
 
-  await sendWhatsAppMessage(celular, mensaje, 'firma');
+  try {
+    await sendWhatsAppMessage(celular, mensaje, 'firma');
+  } catch (err: any) {
+    // Antes caía al handler genérico y el cliente veía "Database error".
+    console.error('[consent] No se pudo enviar el OTP por WhatsApp:', err?.message || err);
+    throw new ValidationError(
+      'No pudimos enviar el código por WhatsApp en este momento. Intente de nuevo en unos minutos o comuníquese con su asesor.'
+    );
+  }
 
   // Return masked phone for UI
   const masked = celular.length > 6

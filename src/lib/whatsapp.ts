@@ -50,7 +50,8 @@ export async function sendWhatsAppMessage(toNumber: string, messageBody: string,
     let errorDetails = responseText;
     try {
       const errorJson = JSON.parse(responseText);
-      errorDetails = errorJson.message || errorJson.error || responseText;
+      const d = errorJson?.message || errorJson?.error || responseText;
+      errorDetails = typeof d === 'string' ? d : (d?.message || JSON.stringify(d));
     } catch { /* keep raw text */ }
 
     throw new Error(`WhatsApp API error (${response.status}): ${errorDetails}`);
