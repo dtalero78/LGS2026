@@ -1,9 +1,9 @@
 import 'server-only';
-import { handlerWithAuth, successResponse } from '@/lib/api-helpers';
+import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
 import { PeopleRepository } from '@/repositories/people.repository';
 import { NivelesRepository } from '@/repositories/niveles.repository';
 import { ValidationError } from '@/lib/errors';
-import { queryMany } from '@/lib/postgres';
+import { queryMany, queryOne } from '@/lib/postgres';
 
 /**
  * POST /api/postgres/academic/activity
@@ -11,23 +11,31 @@ import { queryMany } from '@/lib/postgres';
  * Generate a personalized AI activity suggestion for a student
  * based on their level, step, and recent attendance.
  */
-export const POST = handlerWithAuth(async (request) => {
+export const POST = handlerWithStaffAuth(async (request) => {
   const body = await request.json();
   const { studentId, nivel } = body;
 
   if (!studentId) throw new ValidationError('studentId is required');
   if (!nivel) throw new ValidationError('nivel is required');
 
-  const student = await PeopleRepository.findByIdOrNumeroIdOrThrow(studentId);
+  // La pantalla de sesión envía el idEstudiante del booking, que puede ser el _id de
+  // ACADEMICA o el de PEOPLE: se busca primero en ACADEMICA (donde viven nivel/step).
+  const student: any =
+    (await queryOne(
+      `SELECT "_id","primerNombre","primerApellido","nivel","step","usuarioId" FROM "ACADEMICA" WHERE "_id" = $1 LIMIT 1`,
+      [studentId]
+    )) || (await PeopleRepository.findByIdOrNumeroIdOrThrow(studentId));
+
+  const ids = Array.from(new Set([studentId, student._id, student.usuarioId].filter(Boolean)));
 
   // Get recent bookings for context
   const bookings = await queryMany(
-    `SELECT "nivel", "step", "nombreEvento", "asistio", "noAprobo", "evaluacion"
+    `SELECT "nivel", "step", "nombreEvento", "asistio", "noAprobo"
      FROM "ACADEMICA_BOOKINGS"
-     WHERE ("idEstudiante" = $1 OR "studentId" = $1)
+     WHERE ("idEstudiante" = ANY($1) OR "studentId" = ANY($1))
      ORDER BY "fechaEvento" DESC
      LIMIT 15`,
-    [student._id]
+    [ids]
   );
 
   const asistencias = bookings.filter((b: any) => b.asistio === true).length;
