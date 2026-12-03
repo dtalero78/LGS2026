@@ -556,7 +556,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
       toast.success('Recibo leído — revisa y confirma los datos')
     } catch {
       // La IA no leyó (p. ej. sin saldo): el recibo sigue adjunto y se puede guardar digitando los datos.
-      avisoSinLectura('inscripcion')
+      avisoSinLectura('pago')
     }
     finally { setReciboLeyendo(false) }
   }
@@ -1300,7 +1300,7 @@ export default function PagosValidacionPanel({ variant }: { variant: Variant }) 
               </label>
               {reciboDos && (
                 <RecibosDobles carpetaId={reciboModal.idPeople} recibos={reciboDobles} onChange={onReciboDoblesChange}
-                  leerConIA contexto="inscripcion" onLeido={onReciboDobleLeido} disabled={reciboGuardando} />
+                  leerConIA contexto="pago" onLeido={onReciboDobleLeido} disabled={reciboGuardando} />
               )}
             </div>
 
