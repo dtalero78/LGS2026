@@ -66,6 +66,8 @@ export default function DejarListoAprobacionModal({ titularId, onClose, onCambio
       setEst(await api.post(`/api/postgres/contracts/${titularId}/listo-aprobacion`, { accion: a }))
       toast.success(a === 'confirmar' ? 'Contrato dejado listo para aprobación' : 'PDF generado y archivado en el Drive')
       onCambio()
+      // Confirmado: el trabajo de Comercial terminó; el modal se cierra.
+      if (a === 'confirmar') onClose()
     } catch (e) {
       handleApiError(e, a === 'confirmar' ? 'No se pudo confirmar' : 'No se pudo generar el PDF')
     } finally {
@@ -103,7 +105,9 @@ export default function DejarListoAprobacionModal({ titularId, onClose, onCambio
   const req = (k: Requisito['clave']) => est?.requisitos.find(r => r.clave === k)
   const firmaOk = !!req('FIRMA')?.ok
   const hayOtros = !!est?.otrosContratos.length
-  const archivoOk = !!archivo && (archivo.type === 'application/pdf' || archivo.name.toLowerCase().endsWith('.pdf'))
+  // Ya confirmado y todo sigue en ✓: no se ofrece confirmar otra vez.
+  const yaConfirmado = !!est?.confirmacion && !!est?.completo
+  const archivoOk =!!archivo && (archivo.type === 'application/pdf' || archivo.name.toLowerCase().endsWith('.pdf'))
 
   const accionDe = (r: Requisito) => {
     if (r.ok) return null
@@ -219,8 +223,13 @@ export default function DejarListoAprobacionModal({ titularId, onClose, onCambio
                 )
               )}
 
-              {est.confirmacion && (
-                <p className="text-xs text-gray-500">Confirmado por {est.confirmacion.por} el {fmt(est.confirmacion.fecha)}.</p>
+              {yaConfirmado ? (
+                <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-green-900">
+                  <p className="font-semibold">✓ Listo para aprobación</p>
+                  <p className="text-xs">Confirmado por {est.confirmacion!.por} el {fmt(est.confirmacion!.fecha)}. Ya no requiere acción de Comercial: sigue Aprobación.</p>
+                </div>
+              ) : est.confirmacion && (
+                <p className="text-xs text-amber-700">Se confirmó el {fmt(est.confirmacion.fecha)} ({est.confirmacion.por}), pero ahora falta algo: complételo y confirme de nuevo.</p>
               )}
             </>
           )}
@@ -228,7 +237,7 @@ export default function DejarListoAprobacionModal({ titularId, onClose, onCambio
 
         <div className="flex justify-end gap-2 border-t px-5 py-3">
           <button type="button" onClick={onClose} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm hover:bg-gray-50">Cerrar</button>
-          {est?.sinEstado && (
+          {est?.sinEstado && !yaConfirmado && (
             <button type="button" onClick={() => accion('confirmar')}
               disabled={!est.completo || !!trabajando}
               title={est.completo ? '' : 'Complete los requisitos en rojo'}
