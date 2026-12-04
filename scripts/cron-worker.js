@@ -19,6 +19,8 @@
  *   escala de las fichas de los comerciales desde el CRM (el CRM manda)
  * - sync-guias-kids: Cada 15 minutos — usuario, clave y ficha de las guías de KIDS
  *   se reflejan en LGS (USUARIOS_ROLES + ADVISORS)
+ * - recordatorio-welcome: Cada 15 minutos — WhatsApp a los inscritos de un WELCOME
+ *   2 horas antes (plantilla recordatorio-welcome; sin repetidos)
  * - sence-envio-avance: Diariamente a las 23:00 hora Chile (America/Santiago),
  *   dentro de la ventana 22:00-00:00 que exige el instructivo de SENCE
  */
@@ -255,6 +257,27 @@ async function executeSyncGuiasKids() {
 }
 
 /**
+ * Recordatorio de la Sesion de Bienvenida (WELCOME) 2 h antes, por WhatsApp
+ */
+async function executeRecordatorioWelcome() {
+  const timestamp = getLocalTimestamp();
+  try {
+    const response = await fetch(`${NEXTAUTH_URL}/api/cron/recordatorio-welcome`, {
+      method: 'GET',
+      headers: { 'Authorization': `Bearer ${CRON_SECRET}`, 'Content-Type': 'application/json' }
+    });
+    const data = await response.json();
+    if (response.ok && data.success) {
+      if (data.eventos) console.log(`[${timestamp}] recordatorio-welcome: ${data.message}`);
+    } else {
+      console.error(`[${timestamp}] recordatorio-welcome error: ${data.details || data.error || 'Unknown error'}`);
+    }
+  } catch (error) {
+    console.error(`[${timestamp}] recordatorio-welcome error de conexion:`, error.message);
+  }
+}
+
+/**
  * Ejecuta el cron de envio nocturno de avance de alumnos SENCE a SIC
  */
 async function executeSenceEnvioAvance() {
@@ -334,6 +357,12 @@ cron.schedule('*/15 * * * *', executeSyncGuiasKids, {
   timezone: 'UTC'
 });
 
+// Recordatorio WELCOME 2 h antes: cada 15 minutos (una consulta liviana si no hay WELCOME)
+cron.schedule('*/15 * * * *', executeRecordatorioWelcome, {
+  scheduled: true,
+  timezone: 'UTC'
+});
+
 // Envio de avance SENCE: Diariamente a las 23:00 hora Chile (dentro de la
 // ventana 22:00-00:00 que exige el instructivo). Unica tarea con timezone
 // distinta a UTC porque el requisito de SENCE esta expresado en hora Chile.
@@ -356,6 +385,7 @@ console.log('   - sync-nombrecompleto: Diariamente a las 05:00 UTC (00:00 Colomb
 console.log('   - papelera-libro: Diariamente a las 06:00 UTC (01:00 Colombia)');
 console.log('   - sync-equipo-comercial-crm: Diariamente a las 07:00 UTC (02:00 Colombia)');
 console.log('   - sync-guias-kids: Cada 15 minutos');
+console.log('   - recordatorio-welcome: Cada 15 minutos (WELCOME que empiezan en <= 2 h)');
 console.log(`   - sence-envio-avance: Diariamente a las 23:00 hora Chile (America/Santiago) [${SENCE_CRON_ENABLED ? 'ACTIVO' : 'SILENCIADO via SENCE_CRON_ENABLED=false'}]`);
 
 // Ejecutar inmediatamente si se pasa el argumento --run-now

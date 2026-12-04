@@ -28,7 +28,7 @@ export const WHATSAPP_CANALES: Record<CanalId, {
 
 export type MessageTipo =
   | 'firma' | 'contrato_pdf' | 'solicitar_firma' | 'password'
-  | 'bienvenida_aprobar' | 'masivo' | 'exam_intern' | 'bienvenida' | 'reagendar' | 'kids';
+  | 'bienvenida_aprobar' | 'masivo' | 'exam_intern' | 'bienvenida' | 'reagendar' | 'kids' | 'recordatorio';
 
 /** Catálogo de tipos de mensaje configurables + su canal por defecto. */
 export const MESSAGE_TIPOS: { key: MessageTipo; label: string; descripcion: string; default: CanalId }[] = [
@@ -41,7 +41,8 @@ export const MESSAGE_TIPOS: { key: MessageTipo; label: string; descripcion: stri
   { key: 'exam_intern',        label: 'Exam. Internacional',       descripcion: 'Confirmación de examen internacional', default: 'B' },
   { key: 'bienvenida',         label: 'Mensaje de Bienvenida',     descripcion: 'Bienvenida / crear solo perfil',       default: 'B' },
   { key: 'reagendar',          label: 'Reagendar',                 descripcion: 'Reagendar clase',                      default: 'B' },
-  { key: 'kids',               label: 'Mensajes de KIDS',          descripcion: 'Todo lo que envía la plataforma KIDS2026 (enlaces de perfil, claves, avisos)', default: 'B' },
+  { key: 'recordatorio',       label: 'Recordatorio Welcome',      descripcion: 'Aviso automático 2 h antes de la Sesión de Bienvenida', default: 'A' },
+  { key: 'kids',              label: 'Mensajes de KIDS',          descripcion: 'Todo lo que envía la plataforma KIDS2026 (enlaces de perfil, claves, avisos)', default: 'B' },
 ];
 
 const KEY = 'whatsapp_canales';
