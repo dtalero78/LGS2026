@@ -291,11 +291,12 @@ export default function PagoTitularWizard({
       return db.localeCompare(da)
     })
     const ultimo = sorted[0]
-    // Cuota sugerida = la primera que no esté completa (abonos sumados, validados
-    // o no). Sin plan conocido se cae a la regla vieja: última registrada + 1.
+    // Cuota sugerida = donde terminan los pagos (abonos sumados, validados o no):
+    // la última cuota con abono si quedó incompleta, si no la siguiente
+    // (lib/cuotas-pagos → cuotaSugerida). Sin plan conocido: última registrada + 1.
     const plan = planDePagos(list, '')
     const primera = plan.numeroCuotas > 0 && plan.valorCuota > 0
-      ? asignarPagos({ ...plan, pagos: list }).primeraIncompleta
+      ? asignarPagos({ ...plan, pagos: list }).cuotaSugerida
       : undefined
     const sugerida = primera === undefined
       ? (maxCuota >= 0 ? maxCuota + 1 : null)
@@ -1260,8 +1261,8 @@ export default function PagoTitularWizard({
                     <li>
                       {asig
                         ? <>La <strong>cuota #{form.numCuota}</strong> ya está completa
-                            {asig.primeraIncompleta != null && asig.primeraIncompleta > 0
-                              ? <>; la primera pendiente es la <strong>#{asig.primeraIncompleta}</strong></>
+                            {asig.cuotaSugerida != null && asig.cuotaSugerida > 0
+                              ? <>; la siguiente por pagar es la <strong>#{asig.cuotaSugerida}</strong></>
                               : null}.</>
                         : cuotaYaExiste
                           ? <>Ya existe un pago registrado con la <strong>cuota #{form.numCuota}</strong>.</>

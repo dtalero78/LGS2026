@@ -79,6 +79,14 @@ export interface AsignacionPagos {
    * antes de ~mayo-2026 se hicieron por fuera y su contrato empieza, p. ej., en la 5.
    */
   primeraIncompleta: number | null
+  /**
+   * Cuota que se sugiere para el próximo pago: donde terminan los pagos. Es la cuota
+   * más alta (1..N) que ya tiene algo abonado si quedó incompleta, o la siguiente si
+   * quedó completa. Así un faltante atrás (p. ej. 10.000 de la cuota 1) no deja la
+   * sugerencia pegada en la 1: los pagos no rellenan hacia atrás. Si de ahí en adelante
+   * todo está cubierto, cae a `primeraIncompleta` (el hueco que quede). null = todo pagado.
+   */
+  cuotaSugerida: number | null
   /** Cobertura que sobró después de la última cuota. */
   sobrante: number
 }
@@ -210,7 +218,13 @@ export function asignarPagos(input: {
   const inicioRegistro = inicios.length ? Math.min(...inicios) : 1
   const primera = cuotas.find(c => !c.completa && (c.n === 0 || c.n >= inicioRegistro))
 
-  return { cuotas, cuotasCompletas, ultimaCuotaCompleta, primeraIncompleta: primera ? primera.n : null, sobrante }
+  const primeraIncompleta = primera ? primera.n : null
+  let ultimaTocada = 0
+  for (const c of cuotas) if (c.n >= 1 && c.cubierto > 0.5) ultimaTocada = c.n
+  const adelante = ultimaTocada > 0 ? cuotas.find(c => c.n >= ultimaTocada && !c.completa) : undefined
+  const cuotaSugerida = adelante ? adelante.n : primeraIncompleta
+
+  return { cuotas, cuotasCompletas, ultimaCuotaCompleta, primeraIncompleta, cuotaSugerida, sobrante }
 }
 
 /** Cómo se repartiría un pago NUEVO (vista previa del wizard). */
