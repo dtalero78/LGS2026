@@ -1,6 +1,7 @@
 import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
 import { requirePermission, hasPermission } from '@/lib/api-permissions';
 import { AprobacionPermission, PersonPermission } from '@/types/permissions';
+import { alcanceComercial } from '@/lib/comercial-scope';
 import { registroLibro } from '@/services/libro-produccion.service';
 
 /**
@@ -10,7 +11,7 @@ import { registroLibro } from '@/services/libro-produccion.service';
  */
 export const GET = handlerWithStaffAuth(async (_req, ctx, session) => {
   await requirePermission(session, AprobacionPermission.LIBRO_PRODUCCION_VER);
-  const r = await registroLibro(ctx.params.titularId);
+  const r = await registroLibro(ctx.params.titularId, await alcanceComercial(session));
   if (!(await hasPermission(session, PersonPermission.NOTA_COMERCIAL_VER))) r.registro.notas = { total: 0, ultima: null };
   return successResponse(r);
 });

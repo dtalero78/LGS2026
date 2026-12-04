@@ -11,6 +11,12 @@ import { filialFijaDeRol } from '@/lib/filial-fija';
  * Gate: staff.
  */
 export const GET = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) => {
+  // ?todas=1 → catálogo completo (Gestión Usuarios: filial de los usuarios comerciales).
+  if (new URL(req.url).searchParams.get('todas') === '1') {
+    const catalogo = await queryMany<{ nombre: string; plataforma: string }>(
+      `SELECT "nombre", "plataforma" FROM "FILIALES" WHERE "activo" = true ORDER BY "plataforma", "nombre"`);
+    return successResponse({ catalogo });
+  }
   // Cuentas con filial fija por rol (CONTRATO_ONLY → Internacional): sin elección.
   const fija = filialFijaDeRol((session?.user as any)?.role);
   if (fija) return successResponse({ filiales: [fija], filialAsesor: fija, fija });

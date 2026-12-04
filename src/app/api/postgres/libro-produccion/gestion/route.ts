@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
 import { requirePermission, hasPermission } from '@/lib/api-permissions';
 import { AprobacionPermission } from '@/types/permissions';
+import { alcanceComercial } from '@/lib/comercial-scope';
 import { gestionComercial } from '@/services/libro-produccion.service';
 
 /**
@@ -17,5 +18,5 @@ export const GET = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) 
   const mes = parseInt(sp.get('mes') || '', 10);
   // El nombre del titular solo viaja a quien puede ver el Libro (los demás ven N° de contrato y asesor).
   const conTitular = await hasPermission(session, AprobacionPermission.LIBRO_PRODUCCION_VER);
-  return successResponse(await gestionComercial(anio, mes >= 1 && mes <= 12 ? mes : null, { conTitular }));
+  return successResponse(await gestionComercial(anio, mes >= 1 && mes <= 12 ? mes : null, { conTitular, alcance: await alcanceComercial(session) }));
 });

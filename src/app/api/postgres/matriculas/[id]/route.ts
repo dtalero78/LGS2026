@@ -4,6 +4,7 @@ import { requireAnyPermission } from '@/lib/api-permissions';
 import { ComercialPermission, PersonPermission } from '@/types/permissions';
 import { query, queryOne } from '@/lib/postgres';
 import { NotFoundError } from '@/lib/errors';
+import { alcanceComercial, enAlcance } from '@/lib/comercial-scope';
 import { attachKidsInscripciones } from '@/lib/kids-inscripciones';
 import { estadoVisible, requisitosFaltantes, REQUISITO_LABEL } from '@/lib/estado-aprobacion';
 
@@ -40,6 +41,8 @@ export const GET = handlerWithStaffAuth(async (_req, { params }, session) => {
             p."asesorAsignado", p."asesor", p."inicioContrato", p."fechaContrato", p."finalContrato",
             p."vigencia", p."_createdDate", p."fechaIngreso", p."tipoContrato",
             p."telefono", p."genero", p."cargo", p."empresa", p."ingresos", p."tipoPersona",
+            p."filial", p."asesorCreadorContrato", p."fullExecutive", p."jefeGrupo", p."gerente", p."gerenteDivision",
+            p."salesManager", p."directorZona", p."directorInternacional",
             (CASE WHEN jsonb_typeof(p."documentacion") = 'array' THEN jsonb_array_length(p."documentacion") ELSE 0 END) > 0 AS "conDocs",
             (p."reciboInscripcion" IS NOT NULL) AS "conRecibo",
             (COALESCE(p."driveFileId",'') <> '') AS "conDrive"
@@ -47,6 +50,8 @@ export const GET = handlerWithStaffAuth(async (_req, { params }, session) => {
     [id]
   );
   if (!titular) throw new NotFoundError('Titular', id);
+  // COMERCIAL_LIDER: solo contratos de su filial y su escala (lib/comercial-scope).
+  if (!enAlcance(await alcanceComercial(session), titular)) throw new NotFoundError('Titular', id);
 
   // Estado de la matrícula: el guardado o, sin estado, el calculado por requisitos
   // («Listo para aprobación» / «Requisitos incompletos») — lib/estado-aprobacion.

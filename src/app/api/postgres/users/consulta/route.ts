@@ -53,7 +53,7 @@ async function writeAudit(entry: {
 
 // Campos editables desde la consulta (los sensibles NO: email es la llave de
 // sincronización, rol y clave tienen sus propios flujos).
-const EDITABLE_FIELDS = ['nombre', 'apellido', 'celular', 'numberid', 'plataforma'] as const;
+const EDITABLE_FIELDS = ['nombre', 'apellido', 'celular', 'numberid', 'plataforma', 'filial'] as const;
 type EditableField = typeof EDITABLE_FIELDS[number];
 
 /**
@@ -107,7 +107,7 @@ export const GET = handlerWithAuth(async (request: NextRequest, _ctx, session) =
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const users = await queryMany(
-    `SELECT "_id", "email", "nombre", "apellido", "celular", "numberid", "password", "rol", "plataforma", "activo"
+    `SELECT "_id", "email", "nombre", "apellido", "celular", "numberid", "password", "rol", "plataforma", "filial", "activo"
        FROM "USUARIOS_ROLES"
        ${where}
       ORDER BY "nombre" NULLS LAST, "apellido" NULLS LAST
@@ -283,7 +283,7 @@ export const PUT = handlerWithAuth(async (request: NextRequest, _ctx, session) =
 
   // Fila actual (para diff de auditoría + validaciones).
   const current = await queryOne<Record<string, any>>(
-    `SELECT "_id","email","rol","nombre","apellido","celular","numberid","plataforma"
+    `SELECT "_id","email","rol","nombre","apellido","celular","numberid","plataforma","filial"
        FROM "USUARIOS_ROLES" WHERE "_id" = $1`,
     [id],
   );
@@ -300,6 +300,16 @@ export const PUT = handlerWithAuth(async (request: NextRequest, _ctx, session) =
     next[f] = v === '' ? null : v;
   }
   if (Object.keys(next).length === 0) throw new ValidationError('No hay campos para actualizar');
+
+  // Filial (roles comerciales): solo una del catálogo FILIALES; se guarda con su nombre canónico.
+  if (next.filial) {
+    const fil = await queryOne<{ nombre: string }>(
+      `SELECT "nombre" FROM "FILIALES" WHERE "activo" = true AND LOWER(TRIM("nombre")) = LOWER($1) LIMIT 1`,
+      [next.filial],
+    );
+    if (!fil) throw new ValidationError(`La filial "${next.filial}" no existe en el catálogo`);
+    next.filial = fil.nombre;
+  }
 
   // numberid único (excluyéndose a sí mismo) — evita duplicados que rompen logins.
   if (next.numberid) {
@@ -331,7 +341,7 @@ export const PUT = handlerWithAuth(async (request: NextRequest, _ctx, session) =
   const updated = await query<Record<string, any>>(
     `UPDATE "USUARIOS_ROLES" SET ${setParts.join(', ')}, "_updatedDate" = NOW()
       WHERE "_id" = $${p}
-      RETURNING "_id","email","nombre","apellido","celular","numberid","password","rol","plataforma","activo"`,
+      RETURNING "_id","email","nombre","apellido","celular","numberid","password","rol","plataforma","filial","activo"`,
     setParams,
   );
 

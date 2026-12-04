@@ -22,6 +22,7 @@ import { ValidationError, NotFoundError } from '@/lib/errors';
 import { ids } from '@/lib/id-generator';
 import { registrarEventoContrato, diffCampos } from '@/lib/contrato-eventos';
 import { resumenNotasPorContrato, type ResumenNotas } from '@/services/notas-comercial.service';
+import { enAlcance, type AlcanceComercial } from '@/lib/comercial-scope';
 import { armarVigenciasAnio, semanaDe, semanasDeVigencia, etiquetaVigencia, etiquetaSemana, type Vigencia } from '@/lib/vigencias-comerciales';
 
 /** Expresión SQL de la zona horaria del país del contrato (alias p). Igual a zonaHorariaPais(). */
@@ -163,6 +164,7 @@ export async function generarVigenciasAnio(anio: number, inicioEnero: string, fi
 
 async function construir(
   filtro: { vigencia: Vigencia } | { titularId: string } | { papelera: true },
+  alcance: AlcanceComercial | null = null,
 ): Promise<RegistroLibro[]> {
   const porVig = 'vigencia' in filtro;
   const params: any[] = porVig ? [filtro.vigencia.inicio, filtro.vigencia.fin] : 'titularId' in filtro ? [filtro.titularId] : [];
@@ -195,7 +197,9 @@ async function construir(
         ORDER BY p."contrato", (COALESCE(p."hashConsentimiento",'') <> '') DESC, (p."aprobacion" IS NOT NULL) DESC, p."_createdDate" ASC
      ) t ${porVig ? `WHERE t.vig_local >= to_char($1::timestamp,'YYYY-MM-DD"T"HH24:MI')
                      AND t.vig_local <  to_char($2::timestamp,'YYYY-MM-DD"T"HH24:MI')` : ''}
-     ORDER BY t.vig_local, t."contrato"`, params);
+     ORDER BY t.vig_local, t."contrato"`, params)
+    // COMERCIAL_LIDER: solo su filial y su escala (lib/comercial-scope).
+    .then((rows) => (alcance ? rows.filter((t: any) => enAlcance(alcance, t)) : rows));
   if (!titulares.length) return [];
 
   const contratos = titulares.map((t) => t.contrato);
@@ -328,17 +332,17 @@ async function construir(
   });
 }
 
-export async function libroDeVigencia(vigenciaId?: string | null) {
+export async function libroDeVigencia(vigenciaId?: string | null, alcance: AlcanceComercial | null = null) {
   const vigencias = await listarVigencias();
   const vigencia = vigenciaId ? vigencias.find((v) => v._id === vigenciaId) : await vigenciaActual(vigencias);
   if (vigenciaId && !vigencia) throw new NotFoundError('Vigencia', vigenciaId);
-  const registros = vigencia ? await construir({ vigencia }) : [];
+  const registros = vigencia ? await construir({ vigencia }, alcance) : [];
   return { vigencias, vigencia: vigencia || null, registros };
 }
 
 /** Pestaña Papelera: todos los contratos en la Papelera, sin importar la vigencia. */
-export async function libroPapelera() {
-  return { vigencias: await listarVigencias(), vigencia: null, registros: await construir({ papelera: true }) };
+export async function libroPapelera(alcance: AlcanceComercial | null = null) {
+  return { vigencias: await listarVigencias(), vigencia: null, registros: await construir({ papelera: true }, alcance) };
 }
 
 // ── Gestión Comercial (pestaña "Gestión" del libro) ───────────────────────────
@@ -378,7 +382,7 @@ export interface FilaGestion {
  * mes y semana de su vigencia, país, filial, grupo de estado y escala. Una sola consulta
  * (solo titulares; sin finanzas ni beneficiarios). Mismas reglas de vigencia que el libro.
  */
-export async function gestionComercial(anio: number, mes: number | null, opts: { conTitular?: boolean } = {}) {
+export async function gestionComercial(anio: number, mes: number | null, opts: { conTitular?: boolean; alcance?: AlcanceComercial | null } = {}) {
   const todas = await listarVigencias();
   const anios = Array.from(new Set(todas.map((v) => v.anio))).sort((a, b) => b - a);
   const vigs = todas.filter((v) => v.anio === anio && (!mes || v.mes === mes)).sort((a, b) => a.mes - b.mes);
@@ -390,6 +394,7 @@ export async function gestionComercial(anio: number, mes: number | null, opts: {
        SELECT DISTINCT ON (p."contrato") p."_id" AS titular_id, p."contrato", p."plataforma", p."aprobacion", p."filial",
               CONCAT_WS(' ', NULLIF(TRIM(p."primerNombre"),''), NULLIF(TRIM(p."segundoNombre"),''), NULLIF(TRIM(p."primerApellido"),''), NULLIF(TRIM(p."segundoApellido"),'')) AS titular_nombre,
               p."asesor", p."asesorCreadorContrato", p."fullExecutive", p."jefeGrupo", p."gerente", p."gerenteDivision", p."salesManager",
+              p."directorZona", p."directorInternacional",
               (COALESCE(p."hashConsentimiento",'') <> '') AS firmado, p."tipoContrato",
               (CASE WHEN jsonb_typeof(p."documentacion") = 'array' THEN jsonb_array_length(p."documentacion") ELSE 0 END) > 0 AS con_docs,
               (p."reciboInscripcion" IS NOT NULL) AS con_recibo,
@@ -408,6 +413,7 @@ export async function gestionComercial(anio: number, mes: number | null, opts: {
   const limpio = (s: any) => String(s || '').replace(/\s+/g, ' ').trim();
   const filas: FilaGestion[] = [];
   for (const t of rows) {
+    if (opts.alcance && !enAlcance(opts.alcance, t)) continue;
     const v = vigs.find((x) => x.inicio <= t.creado_local && t.creado_local < x.fin);
     if (!v) continue;
     filas.push({
@@ -430,8 +436,8 @@ export async function gestionComercial(anio: number, mes: number | null, opts: {
 }
 
 /** Un contrato del libro (vista detallada), ubicado en su vigencia/semana si existe. */
-export async function registroLibro(titularId: string) {
-  const [r] = await construir({ titularId });
+export async function registroLibro(titularId: string, alcance: AlcanceComercial | null = null) {
+  const [r] = await construir({ titularId }, alcance);
   if (!r) throw new NotFoundError('Contrato', titularId);
   const vigencias = await listarVigencias();
   const ubic = r.vigenciaLocal || r.creadoLocal;

@@ -8,6 +8,9 @@ import { exportToExcel } from '@/lib/export-excel'
 import { ArrowDownTrayIcon, EyeIcon, EyeSlashIcon, PencilSquareIcon, TrashIcon, KeyIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline'
 
 const PLATAFORMAS = ['Chile', 'Colombia', 'Ecuador', 'Perú', 'Internacional']
+/** Roles comerciales: llevan FILIAL (COMERCIAL_LIDER solo ve los contratos de su filial y su escala). */
+const ROLES_CON_FILIAL = ['COMERCIAL', 'COMERCIAL_LIDER', 'COMERCIAL_DIRECTOR', 'CONTRATO_ONLY']
+const tieneFilial = (rol: string | null | undefined) => ROLES_CON_FILIAL.includes(String(rol || '').toUpperCase())
 
 interface UserRow {
   _id: string
@@ -19,6 +22,7 @@ interface UserRow {
   password: string | null
   rol: string
   plataforma: string | null
+  filial: string | null
   activo: boolean | null
 }
 
@@ -35,7 +39,7 @@ function ConsultaUserRol() {
 
   // Modal Editar
   const [editUser, setEditUser] = useState<UserRow | null>(null)
-  const [editForm, setEditForm] = useState({ nombre: '', apellido: '', celular: '', numberid: '', plataforma: '' })
+  const [editForm, setEditForm] = useState({ nombre: '', apellido: '', celular: '', numberid: '', plataforma: '', filial: '' })
   const [editMotivo, setEditMotivo] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
@@ -58,6 +62,14 @@ function ConsultaUserRol() {
   const [rolMotivo, setRolMotivo] = useState('')
   const [isRolSaving, setIsRolSaving] = useState(false)
   const [catalogo, setCatalogo] = useState<{ rol: string; descripcion: string | null }[]>([])
+  const [filiales, setFiliales] = useState<{ nombre: string; plataforma: string }[]>([])
+
+  useEffect(() => {
+    fetch('/api/postgres/filiales?todas=1')
+      .then(r => r.json())
+      .then(d => { if (d?.success) setFiliales(d.catalogo || []) })
+      .catch(() => {})
+  }, [])
 
   // Cargar roles (para el dropdown) al montar.
   useEffect(() => {
@@ -129,6 +141,7 @@ function ConsultaUserRol() {
       celular: u.celular || '',
       numberid: u.numberid || '',
       plataforma: u.plataforma || '',
+      filial: u.filial || '',
     })
     setEditMotivo('')
   }
@@ -146,6 +159,7 @@ function ConsultaUserRol() {
           celular: editForm.celular,
           numberid: editForm.numberid,
           plataforma: editForm.plataforma,
+          ...(tieneFilial(editUser.rol) ? { filial: editForm.filial } : {}),
           motivo: editMotivo,
         }),
       })
@@ -259,6 +273,7 @@ function ConsultaUserRol() {
         { header: 'Clave', accessor: u => u.password || '' },
         { header: 'Rol', accessor: u => u.rol },
         { header: 'Plataforma', accessor: u => u.plataforma || '' },
+        { header: 'Filial', accessor: u => (tieneFilial(u.rol) ? u.filial || '' : '') },
         { header: 'Activo', accessor: u => (u.activo === false ? 'No' : 'Sí') },
       ],
       `usuarios-${rol === '__ALL__' ? 'todos' : rol}`,
@@ -345,6 +360,7 @@ function ConsultaUserRol() {
                   <th className="px-4 py-2">Clave</th>
                   <th className="px-4 py-2">Rol</th>
                   <th className="px-4 py-2">Plataforma</th>
+                  <th className="px-4 py-2">Filial</th>
                   <th className="px-4 py-2">Activo</th>
                   <th className="px-4 py-2 sticky right-0 bg-gray-50 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">Acciones</th>
                 </tr>
@@ -359,6 +375,7 @@ function ConsultaUserRol() {
                     <td className="px-4 py-2 font-mono text-xs">{showClaves ? (u.password || '—') : '••••••••'}</td>
                     <td className="px-4 py-2"><span className="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs">{u.rol}</span></td>
                     <td className="px-4 py-2">{u.plataforma || '—'}</td>
+                    <td className="px-4 py-2">{tieneFilial(u.rol) ? (u.filial || <span className="text-amber-600 text-xs">Sin filial</span>) : '—'}</td>
                     <td className="px-4 py-2">
                       <button
                         type="button"
@@ -415,7 +432,7 @@ function ConsultaUserRol() {
                   </tr>
                 ))}
                 {users.length === 0 && (
-                  <tr><td colSpan={9} className="px-4 py-8 text-center text-gray-400">Sin usuarios para este filtro.</td></tr>
+                  <tr><td colSpan={10}className="px-4 py-8 text-center text-gray-400">Sin usuarios para este filtro.</td></tr>
                 )}
               </tbody>
             </table>
@@ -475,6 +492,24 @@ function ConsultaUserRol() {
                     )}
                   </select>
                 </div>
+                {tieneFilial(editUser.rol) && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Filial <span className="text-xs text-gray-400">(un COMERCIAL_LIDER solo ve los contratos de su filial y su escala)</span></label>
+                    <select value={editForm.filial}
+                      onChange={e => setEditForm(f => ({ ...f, filial: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                      <option value="">— Sin filial —</option>
+                      {Array.from(new Set(filiales.map(x => x.plataforma))).map(pl => (
+                        <optgroup key={pl} label={pl}>
+                          {filiales.filter(x => x.plataforma === pl).map(x => <option key={pl + x.nombre} value={x.nombre}>{x.nombre}</option>)}
+                        </optgroup>
+                      ))}
+                      {editForm.filial && !filiales.some(x => x.nombre === editForm.filial) && (
+                        <option value={editForm.filial}>{editForm.filial}</option>
+                      )}
+                    </select>
+                  </div>
+                )}
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Motivo <span className="text-xs text-gray-400">(opcional, queda en la auditoría)</span></label>
                   <input type="text" value={editMotivo}
