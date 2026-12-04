@@ -85,6 +85,15 @@ export default function CalendarView({
     return event.evento || event.tipo || ''
   }
 
+  // Color: las sesiones de bienvenida (SESSION/CLUB con tituloONivel o nivel = WELCOME,
+  // o tipo WELCOME legacy) van en morado claro.
+  const getColorKey = (event: CalendarEvent): string => {
+    const e = event as any
+    const esWelcome = [e.tituloONivel, e.nivel, getEventType(event)]
+      .some((v) => String(v || '').trim().toUpperCase().startsWith('WELCOME'))
+    return esWelcome ? 'WELCOME' : getEventType(event)
+  }
+
   // Función para obtener el color según el tipo de evento
   const getEventColor = (tipo: string) => {
     switch (tipo) {
@@ -172,7 +181,7 @@ export default function CalendarView({
                 {dayEvents.slice(0, 2).map(event => (
                   <div
                     key={event._id}
-                    className={`text-xs px-1 py-0.5 rounded ${getEventColor(getEventType(event))}`}
+                    className={`text-xs px-1 py-0.5 rounded ${getEventColor(getColorKey(event))}`}
                     title={`${getEventType(event)} - ${event.tituloONivel} ${event.nombreEvento || ''}\nAdvisor: ${event.advisorNombre || 'Sin asignar'}\nInscritos: ${event.inscritos || 0}/${event.limiteUsuarios}\nAsistieron: ${event.asistieron || 0}`}
                   >
                     <div className="truncate">

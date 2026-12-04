@@ -170,6 +170,15 @@ export default function DailyAgenda({
     return null
   }
 
+  // Color: las sesiones de bienvenida (SESSION/CLUB con tituloONivel o nivel = WELCOME,
+  // o tipo WELCOME legacy) van en morado claro.
+  const getColorKey = (event: any): string => {
+    const tipo = event.evento || event.tipo || ''
+    const esWelcome = [event.tituloONivel, event.nivel, tipo]
+      .some((v: any) => String(v || '').trim().toUpperCase().startsWith('WELCOME'))
+    return esWelcome ? 'WELCOME' : tipo
+  }
+
   // Función para obtener el color según el tipo de evento
   const getEventColor = (tipo: string) => {
     switch (tipo) {
@@ -192,7 +201,7 @@ export default function DailyAgenda({
       case 'CLUB':
         return 'badge-success'
       case 'WELCOME':
-        return 'badge-warning'
+        return 'bg-purple-100 text-purple-800'
       default:
         return 'badge-secondary'
     }
@@ -251,13 +260,13 @@ export default function DailyAgenda({
                   {hourEvents.map(event => (
                     <div
                       key={event._id}
-                      className={`p-3 rounded-lg border cursor-pointer hover:shadow-md transition-shadow ${getEventColor(event.evento || event.tipo || '')}`}
+                      className={`p-3 rounded-lg border cursor-pointer hover:shadow-md transition-shadow ${getEventColor(getColorKey(event))}`}
                       onClick={() => onViewDetail ? onViewDetail(event) : onEditEvent(event)}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className={`badge ${getEventBadge(event.evento || event.tipo || '')}`}>
+                            <span className={`badge ${getEventBadge(getColorKey(event))}`}>
                               {event.evento || event.tipo}
                             </span>
                             {event.eventoCompartidoId && (
