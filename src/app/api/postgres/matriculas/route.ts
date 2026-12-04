@@ -50,6 +50,6 @@ export const GET = handlerWithStaffAuth(async (_req, _ctx, session) => {
   const rows = alcance ? result.rows.filter((r: any) => enAlcance(alcance, r)) : result.rows;
   return successResponse({
     matriculas: rows, count: rows.length,
-    ...(alcance ? { alcance: { filial: alcance.filial } } : {}),
+    ...(alcance ? { alcance: { filiales: alcance.filiales } } : {}),
   });
 });

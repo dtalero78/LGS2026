@@ -29,7 +29,9 @@ const VER_MATRICULAS_Y_LIBRO = [
   console.log(APPLY ? '== APLICANDO ==' : '== DRY-RUN (use --apply) ==');
   try {
     await c.query('BEGIN');
-    await c.query(`ALTER TABLE "USUARIOS_ROLES" ADD COLUMN IF NOT EXISTS "filial" VARCHAR(80)`);
+    // Una o varias filiales separadas por coma (un COMERCIAL_LIDER puede tener varias).
+    await c.query(`ALTER TABLE "USUARIOS_ROLES" ADD COLUMN IF NOT EXISTS "filial" VARCHAR(300)`);
+    await c.query(`ALTER TABLE "USUARIOS_ROLES" ALTER COLUMN "filial" TYPE VARCHAR(300)`);
 
     const pre = await c.query(
       `UPDATE "USUARIOS_ROLES" u SET "filial" = TRIM(e."filial")

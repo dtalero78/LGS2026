@@ -7,6 +7,7 @@ import { queryMany, queryOne, query } from '@/lib/postgres';
 import { generateTempPassword } from '@/lib/gen-password';
 import { ids } from '@/lib/id-generator';
 import { normalizarTelefono } from '@/lib/telefono';
+import { separarFiliales } from '@/lib/comercial-scope';
 
 /**
  * Auditoría de ediciones/eliminaciones de cuentas de acceso. Tabla auto-creada
@@ -301,14 +302,19 @@ export const PUT = handlerWithAuth(async (request: NextRequest, _ctx, session) =
   }
   if (Object.keys(next).length === 0) throw new ValidationError('No hay campos para actualizar');
 
-  // Filial (roles comerciales): solo una del catálogo FILIALES; se guarda con su nombre canónico.
+  // Filial (roles comerciales): del catálogo FILIALES, con su nombre canónico. COMERCIAL_LIDER
+  // puede tener varias (separadas por coma); los demás roles, una.
   if (next.filial) {
-    const fil = await queryOne<{ nombre: string }>(
-      `SELECT "nombre" FROM "FILIALES" WHERE "activo" = true AND LOWER(TRIM("nombre")) = LOWER($1) LIMIT 1`,
-      [next.filial],
-    );
-    if (!fil) throw new ValidationError(`La filial "${next.filial}" no existe en el catálogo`);
-    next.filial = fil.nombre;
+    const pedidas = Array.from(new Set(separarFiliales(next.filial).map((x) => x.toLowerCase())));
+    if (pedidas.length > 1 && String(current.rol || '').toUpperCase() !== 'COMERCIAL_LIDER') {
+      throw new ValidationError('Solo un COMERCIAL_LIDER puede tener varias filiales');
+    }
+    const cat = await queryMany<{ nombre: string }>(
+      `SELECT DISTINCT "nombre" FROM "FILIALES" WHERE "activo" = true AND LOWER(TRIM("nombre")) = ANY($1)`, [pedidas]);
+    const canon = pedidas.map((p) => cat.find((c) => c.nombre.trim().toLowerCase() === p)?.nombre);
+    const falta = pedidas.find((_, i) => !canon[i]);
+    if (falta) throw new ValidationError(`La filial "${falta}" no existe en el catálogo`);
+    next.filial = (canon as string[]).join(', ');
   }
 
   // numberid único (excluyéndose a sí mismo) — evita duplicados que rompen logins.

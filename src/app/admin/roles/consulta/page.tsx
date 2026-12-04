@@ -281,6 +281,7 @@ function ConsultaUserRol() {
   }
 
   const total = users.length
+  const esLider = String(editUser?.rol || '').toUpperCase() === 'COMERCIAL_LIDER'
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -440,7 +441,7 @@ function ConsultaUserRol() {
         </div>
       )}
 
-      {/* ── Modal Editar ── */}
+      {/* ── Modal Editar ── (esLider: varias filiales con casillas) */}
       {editUser && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden">
@@ -494,7 +495,36 @@ function ConsultaUserRol() {
                 </div>
                 {tieneFilial(editUser.rol) && (
                   <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Filial <span className="text-xs text-gray-400">(un COMERCIAL_LIDER solo ve los contratos de su filial y su escala)</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {esLider ? 'Filiales' : 'Filial'}{' '}
+                      <span className="text-xs text-gray-400">{esLider ? '(puede marcar varias; ve los contratos de estas filiales donde aparece en la escala)' : ''}</span>
+                    </label>
+                    {esLider ? (
+                      <div className="border border-gray-300 rounded-md p-2 max-h-48 overflow-y-auto space-y-2">
+                        {Array.from(new Set(filiales.map(x => x.plataforma))).map(pl => (
+                          <div key={pl}>
+                            <p className="text-[11px] font-semibold uppercase text-gray-400">{pl}</p>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1">
+                              {filiales.filter(x => x.plataforma === pl).map(x => {
+                                const marcadas = editForm.filial.split(',').map(s => s.trim()).filter(Boolean)
+                                const on = marcadas.includes(x.nombre)
+                                return (
+                                  <label key={pl + x.nombre} className="inline-flex items-center gap-1.5 text-sm">
+                                    <input type="checkbox" checked={on}
+                                      onChange={() => setEditForm(f => {
+                                        const cur = f.filial.split(',').map(s => s.trim()).filter(Boolean)
+                                        const nx = on ? cur.filter(n => n !== x.nombre) : [...cur, x.nombre]
+                                        return { ...f, filial: nx.join(', ') }
+                                      })} />
+                                    {x.nombre}
+                                  </label>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
                     <select value={editForm.filial}
                       onChange={e => setEditForm(f => ({ ...f, filial: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -508,6 +538,7 @@ function ConsultaUserRol() {
                         <option value={editForm.filial}>{editForm.filial}</option>
                       )}
                     </select>
+                    )}
                   </div>
                 )}
                 <div className="sm:col-span-2">

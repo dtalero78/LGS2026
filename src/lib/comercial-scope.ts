@@ -2,7 +2,8 @@
  * Alcance comercial: qué contratos ve cada rol comercial en Comercial › Matrículas y en
  * Aprobación › Libro de Producción (2026-12-03).
  *
- *   COMERCIAL_LIDER → solo los contratos de SU filial (USUARIOS_ROLES.filial) en los que él
+ *   COMERCIAL_LIDER → solo los contratos de SUS filiales (USUARIOS_ROLES.filial, una o varias
+ *                     separadas por coma) en los que él
  *                     aparece en la escala comercial (Ejecutivo, Full Executive, Jefe de Grupo,
  *                     Gerente, Gerente de División, Sales Manager, Director de Zona o Director
  *                     Internacional) o que creó él mismo (PEOPLE.asesor = su correo).
@@ -22,7 +23,8 @@ export const ROLES_CON_ALCANCE = ['COMERCIAL_LIDER'] as const;
 export interface AlcanceComercial {
   rol: string;
   email: string;
-  filial: string | null;
+  /** Filiales del usuario (normalizadas). Un líder puede tener varias. */
+  filiales: string[];
   /** Nombres del usuario como juegos de palabras normalizadas. */
   nombres: string[][];
 }
@@ -45,12 +47,20 @@ export async function alcanceComercial(session: any): Promise<AlcanceComercial |
     eq?.nombre,
     session?.user?.name,
   ].map(palabras).filter((p) => p.length >= 2);
-  return { rol, email, filial: String(u?.filial || '').trim() || null, nombres: candidatos };
+  return { rol, email, filiales: separarFiliales(u?.filial).map(norm), nombres: candidatos };
 }
+
+/** USUARIOS_ROLES.filial guarda una o varias filiales separadas por coma. */
+export function separarFiliales(v: any): string[] {
+  return String(v ?? '').split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+/** Palabras que el CRM pega al nombre (p. ej. «JULIAN MOLINA ECUADOR») y no son del nombre. */
+const PALABRAS_IGNORADAS = new Set(['CHILE', 'COLOMBIA', 'ECUADOR', 'PERU', 'INTERNACIONAL']);
 
 /** ¿El nombre de la escala corresponde al usuario? */
 function esElUsuario(alcance: AlcanceComercial, nombreEscala: any): boolean {
-  const p = palabras(nombreRealEscala(String(nombreEscala ?? '')));
+  const p = palabras(nombreRealEscala(String(nombreEscala ?? ''))).filter((w) => !PALABRAS_IGNORADAS.has(w));
   if (p.length < 2) return false;
   return alcance.nombres.some((n) => p.every((w) => n.includes(w)));
 }
@@ -71,7 +81,7 @@ export interface FilaAlcance {
 /** ¿El contrato (fila del titular) entra en el alcance del usuario? */
 export function enAlcance(alcance: AlcanceComercial | null, f: FilaAlcance): boolean {
   if (!alcance) return true;
-  if (!alcance.filial || norm(f.filial) !== norm(alcance.filial)) return false;
+  if (!alcance.filiales.includes(norm(f.filial))) return false;
   if (String(f.asesor || '').trim().toLowerCase() === alcance.email) return true;
   return [f.asesorCreadorContrato, f.fullExecutive, f.jefeGrupo, f.gerente, f.gerenteDivision,
     f.salesManager, f.directorZona, f.directorInternacional].some((n) => esElUsuario(alcance, n));
