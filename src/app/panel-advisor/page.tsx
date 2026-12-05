@@ -488,7 +488,7 @@ function PanelAdvisorContent() {
                         min-h-[80px] p-2 border rounded-lg cursor-pointer transition-colors
                         ${!isCurrentMonth ? 'bg-gray-50 text-gray-400' : 'bg-white'}
                         ${isSelected ? 'ring-2 ring-primary-500' : ''}
-                        ${isToday ? 'border-primary-500 border-2' : 'border-gray-200'}
+                        ${dayEvents.length > 3 ? 'border-red-500 border-2' : isToday ? 'border-primary-500 border-2' : 'border-gray-200'}
                         hover:bg-gray-50
                       `}
                     >
@@ -515,8 +515,8 @@ function PanelAdvisorContent() {
                           )
                         })}
                         {dayEvents.length > 3 && (
-                          <div className="text-xs text-gray-500">
-                            +{dayEvents.length - 3} más
+                          <div className="text-xs font-bold uppercase text-red-600">
+                            +{dayEvents.length - 3} MÁS
                           </div>
                         )}
                         {/* Admin events del día — color VIOLETA (igual que Control de
