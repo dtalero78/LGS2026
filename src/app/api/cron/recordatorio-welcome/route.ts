@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       r = detalle
     }
     const message = !r.activo
-      ? 'Plantilla recordatorio-welcome inactiva: no se envía nada'
+      ? 'Recordatorio inactivo (plantilla inactiva o tipo en OFF en Contingencia WhatsApp): no se envía nada'
       : `${dry ? '[dry] ' : ''}${r.eventos} WELCOME en la ventana: ${r.enviados} enviado(s), ${r.fallidos} fallido(s), ${r.omitidos} omitido(s)`
     if (r.activo && (r.eventos || !dry)) console.log(`Cron recordatorio-welcome: ${message}`)
     return NextResponse.json({ success: true, message, ...r, timestamp: new Date().toISOString() })

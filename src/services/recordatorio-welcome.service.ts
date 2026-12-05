@@ -4,6 +4,7 @@ import { MessageTemplatesRepository } from '@/repositories/message-templates.rep
 import { fillTemplate } from '@/lib/message-template-filler'
 import { sendWhatsAppMessage } from '@/lib/whatsapp'
 import { inscritosDeEvento } from '@/services/mensajes-evento.service'
+import { whatsappConfigService } from '@/services/whatsapp-config.service'
 
 /**
  * Recordatorio automático de la Sesión de Bienvenida (WELCOME), 2 horas antes.
@@ -64,6 +65,8 @@ export async function enviarRecordatoriosWelcome(opts: { dry?: boolean } = {}): 
 
   const tpl = await MessageTemplatesRepository.findBySlug(SLUG_PLANTILLA)
   if (!tpl || !tpl.activo || !String(tpl.contenido || '').trim()) return res
+  // OFF en Contingencia WhatsApp: no se envía ni se gastan los reintentos.
+  if (!(await whatsappConfigService.isTipoActivo('recordatorio'))) return res
   res.activo = true
 
   const eventos = await queryMany<any>(

@@ -15,7 +15,7 @@ interface CanalEstado {
   estado: string
   numeroDetectado: string | null
 }
-interface TipoRow { key: string; label: string; descripcion: string; canal: 'A' | 'B' }
+interface TipoRow { key: string; label: string; descripcion: string; canal: 'A' | 'B'; activo: boolean }
 
 function Content() {
   const [canales, setCanales] = useState<CanalEstado[]>([])
@@ -65,6 +65,32 @@ function Content() {
     }
   }
 
+  const encender = async (tipo: string, activo: boolean) => {
+    if (saving) return
+    const row = tipos.find(t => t.key === tipo)
+    if (!row || row.activo === activo) return
+    if (!activo && !window.confirm(`¿Apagar "${row.label}"?\n\nMientras esté en OFF, la plataforma NO enviará este mensaje por ningún canal.`)) return
+    setSaving(tipo)
+    const prev = tipos
+    setTipos(p => p.map(t => (t.key === tipo ? { ...t, activo } : t))) // optimista
+    try {
+      const r = await fetch('/api/admin/contingencia/whatsapp', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ tipo, activo }),
+      })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { toast.error(j.error || 'Error al cambiar el estado'); setTipos(prev); return }
+      toast.success(`"${row.label}" ${activo ? 'encendido' : 'apagado'}. Efecto en ≤1 min.`)
+    } catch {
+      toast.error('Error al cambiar el estado'); setTipos(prev)
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  const apagados = tipos.filter(t => !t.activo).length
+
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-1">
@@ -79,8 +105,14 @@ function Content() {
       </div>
       <p className="text-sm text-gray-500 mb-5">
         Elige por cuál número sale <b>cada tipo de mensaje</b>. Si un teléfono se cae (estado <b>&quot;QR&quot;</b> 🔴),
-        mové sus mensajes al otro canal. El cambio es efectivo en <b>≤1 minuto</b>, sin necesidad de desplegar.
+        mové sus mensajes al otro canal. Con <b>ON / OFF</b> se enciende o se apaga cada mensaje: en OFF la plataforma
+        no lo envía por ningún canal. El cambio es efectivo en <b>≤1 minuto</b>, sin necesidad de desplegar.
       </p>
+      {apagados > 0 && (
+        <div className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          ⚠️ {apagados} tipo{apagados !== 1 ? 's' : ''} de mensaje en <b>OFF</b>: no se están enviando.
+        </div>
+      )}
 
       {/* Estado en vivo de los 2 canales */}
       <div className="grid gap-3 sm:grid-cols-2 mb-6">
@@ -111,12 +143,13 @@ function Content() {
               <tr>
                 <th className="text-left px-4 py-2 font-semibold">Tipo de mensaje</th>
                 <th className="text-left px-4 py-2 font-semibold">Sale por</th>
+                <th className="text-left px-4 py-2 font-semibold">Envío</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {tipos.map(t => (
-                <tr key={t.key} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
+                <tr key={t.key} className={t.activo ? 'hover:bg-gray-50' : 'bg-gray-50'}>
+                  <td className={`px-4 py-3 ${t.activo ? '' : 'opacity-60'}`}>
                     <div className="font-medium text-gray-900">{t.label}</div>
                     <div className="text-xs text-gray-400">{t.descripcion}</div>
                   </td>
@@ -137,6 +170,28 @@ function Content() {
                             } ${id === 'B' ? 'border-l border-gray-300' : ''}`}
                           >
                             {id} · {numeroDe(id).replace('+56 9 ', '')}{caido ? ' 🔴' : ''}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="inline-flex rounded-md border border-gray-300 overflow-hidden">
+                      {([true, false] as const).map(on => {
+                        const sel = t.activo === on
+                        return (
+                          <button
+                            key={String(on)}
+                            type="button"
+                            disabled={saving === t.key}
+                            onClick={() => encender(t.key, on)}
+                            className={`px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
+                              sel
+                                ? (on ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white')
+                                : 'bg-white text-gray-500 hover:bg-gray-100'
+                            } ${on ? '' : 'border-l border-gray-300'}`}
+                          >
+                            {on ? 'ON' : 'OFF'}
                           </button>
                         )
                       })}

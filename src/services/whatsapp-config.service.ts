@@ -46,9 +46,35 @@ export const MESSAGE_TIPOS: { key: MessageTipo; label: string; descripcion: stri
 ];
 
 const KEY = 'whatsapp_canales';
+/** Tipos APAGADOS (JSON array de keys). Ausente = todos encendidos. */
+const KEY_OFF = 'whatsapp_tipos_desactivados';
 const DEFAULT_MAP = Object.fromEntries(MESSAGE_TIPOS.map(t => [t.key, t.default])) as Record<MessageTipo, CanalId>;
 const TTL_MS = 60_000;
 let cache: { value: Record<MessageTipo, CanalId>; expires: number } | null = null;
+let cacheOff: { value: Set<MessageTipo>; expires: number } | null = null;
+
+/** Error al intentar enviar un tipo de mensaje apagado en Contingencia. */
+export class MensajeDesactivadoError extends ValidationError {
+  constructor(tipo: MessageTipo) {
+    const label = MESSAGE_TIPOS.find(t => t.key === tipo)?.label || tipo;
+    super(`El envío de WhatsApp «${label}» está desactivado (Mantenimiento › Contingencia WhatsApp).`);
+  }
+}
+
+async function readOff(): Promise<Set<MessageTipo>> {
+  const now = Date.now();
+  if (cacheOff && cacheOff.expires > now) return cacheOff.value;
+  const off = new Set<MessageTipo>();
+  try {
+    const row = await AppConfigRepository.get(KEY_OFF);
+    const parsed = row?.value ? JSON.parse(row.value) : [];
+    if (Array.isArray(parsed)) {
+      for (const k of parsed) if (MESSAGE_TIPOS.some(t => t.key === k)) off.add(k);
+    }
+  } catch { /* ante error de BD/parseo: todos encendidos */ }
+  cacheOff = { value: off, expires: now + TTL_MS };
+  return off;
+}
 
 async function readMap(): Promise<Record<MessageTipo, CanalId>> {
   const now = Date.now();
@@ -94,10 +120,31 @@ export const whatsappConfigService = {
     return map[tipo] ?? DEFAULT_MAP[tipo] ?? 'A';
   },
 
-  /** Token del canal del tipo indicado — lo usan los puntos de envío. */
+  /** ¿El tipo de mensaje está encendido? Cache 60s. */
+  async isTipoActivo(tipo: MessageTipo): Promise<boolean> {
+    return !(await readOff()).has(tipo);
+  },
+
+  /**
+   * Token del canal del tipo indicado — lo usan TODOS los puntos de envío. Si el tipo
+   * está apagado lanza MensajeDesactivadoError: así el interruptor aplica en todos lados.
+   */
   async getActiveToken(tipo?: MessageTipo): Promise<string> {
+    if (tipo && !(await this.isTipoActivo(tipo))) throw new MensajeDesactivadoError(tipo);
     const canal: CanalId = tipo ? await this.getCanalDeTipo(tipo) : 'A';
     return WHATSAPP_CANALES[canal].token;
+  },
+
+  /** Enciende o apaga UN tipo de mensaje (admin). Invalida cache. */
+  async setTipoActivo(tipo: string, activo: boolean, actor: string): Promise<MessageTipo[]> {
+    if (!MESSAGE_TIPOS.some(t => t.key === tipo)) throw new ValidationError(`Tipo de mensaje inválido: ${tipo}`);
+    cacheOff = null;
+    const off = new Set(await readOff());
+    if (activo) off.delete(tipo as MessageTipo); else off.add(tipo as MessageTipo);
+    const lista = [...off];
+    await AppConfigRepository.set(KEY_OFF, JSON.stringify(lista), '#ffffff', actor);
+    cacheOff = null;
+    return lista;
   },
 
   /** Cambia el canal de UN tipo (admin). Invalida cache. Devuelve el mapa nuevo. */
@@ -120,6 +167,7 @@ export const whatsappConfigService = {
     canal: CanalId; numero: string; nombre: string; token: string;
     conectado: boolean; estado: string;
   }> {
+    if (!(await this.isTipoActivo('kids'))) throw new MensajeDesactivadoError('kids');
     const canal = await this.getCanalDeTipo('kids');
     const h = await checkHealth(canal);
     const c = WHATSAPP_CANALES[canal];
@@ -129,14 +177,15 @@ export const whatsappConfigService = {
   /** Estado en vivo de ambos canales + el canal asignado a cada tipo. Sin tokens. */
   async getEstado(): Promise<{
     canales: CanalEstado[];
-    tipos: { key: MessageTipo; label: string; descripcion: string; canal: CanalId }[];
+    tipos: { key: MessageTipo; label: string; descripcion: string; canal: CanalId; activo: boolean }[];
   }> {
-    const [map, hA, hB] = await Promise.all([readMap(), checkHealth('A'), checkHealth('B')]);
+    cacheOff = null;
+    const [map, off, hA, hB] = await Promise.all([readMap(), readOff(), checkHealth('A'), checkHealth('B')]);
     const canales: CanalEstado[] = (['A', 'B'] as CanalId[]).map(id => ({
       id, numero: WHATSAPP_CANALES[id].numero, channelId: WHATSAPP_CANALES[id].channelId,
       nombre: WHATSAPP_CANALES[id].nombre, ...(id === 'A' ? hA : hB),
     }));
-    const tipos = MESSAGE_TIPOS.map(t => ({ key: t.key, label: t.label, descripcion: t.descripcion, canal: map[t.key] }));
+    const tipos = MESSAGE_TIPOS.map(t => ({ key: t.key, label: t.label, descripcion: t.descripcion, canal: map[t.key], activo: !off.has(t.key) }));
     return { canales, tipos };
   },
 };
