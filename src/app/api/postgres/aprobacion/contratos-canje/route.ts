@@ -21,7 +21,7 @@ export const GET = handlerWithStaffAuth(async (_req, _ctx, session) => {
             t."aprobacion", t."estado", t."estadoInactivo", t."vigencia", t."finalContrato",
             COALESCE(t."fechaContrato", t."_createdDate") AS "fecha", t."fechaIngreso",
             (COALESCE(t."hashConsentimiento",'') <> '') AS "firmado",
-            t."condicionesCanje", f."totalPlan",
+            t."condicionesCanje", t."tipoCanje", f."totalPlan",
             COALESCE((
               SELECT json_agg(json_build_object(
                        '_id', b."_id", 'numeroId', b."numeroId", 'aprobacion', b."aprobacion", 'kids', b."kids",

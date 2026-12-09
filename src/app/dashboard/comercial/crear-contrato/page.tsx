@@ -9,7 +9,7 @@ import { ComercialPermission } from '@/types/permissions'
 import { ArrowLeftIcon, ArrowRightIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { COUNTRY_CODES } from '@/lib/country-codes'
 import { formatearPersona } from '@/lib/formato-campos'
-import { BENEFICIO_EMPRESARIAL, esFuncionario } from '@/components/comercial/CondicionesCanjeModal'
+import { CONDICION_CANJE_EMPLEADO, type TipoCanje } from '@/lib/canje'
 import KidsBeneficiarioModal, { KidsData } from '@/components/comercial/KidsBeneficiarioModal'
 
 // Country prefixes — catálogo completo compartido (país de residencia + prefijo derivado).
@@ -237,15 +237,21 @@ function CrearContratoContent() {
     // CANJE: contrato pagado con compromisos publicitarios. Valor del programa,
     // duración (1–12 meses) y condiciones se escriben a mano; sin inscripción ni cuotas.
     canje: false,
+    // Subtipo del canje: SERVICIOS (como siempre) o EMPLEADO (valor 0, cortesía de la empresa).
+    tipoCanje: 'SERVICIOS' as TipoCanje,
     condicionesCanje: [] as string[],
   });
 
   const activarCanje = (on: boolean) => {
     setFinancial(f => on
       ? { ...f, canje: true, modulo: false, tipoPlan: 'Canje', pagoInscripcion: 0, saldo: 0, numeroCuotas: 0,
-          valorCuota: 0, medioPago: 'Canje', vigencia: '3', condicionesCanje: f.condicionesCanje?.length ? f.condicionesCanje : [''] }
-      : { ...f, canje: false, tipoPlan: '', medioPago: '', vigencia: '12', condicionesCanje: [] });
+          valorCuota: 0, medioPago: 'Canje', vigencia: '3', tipoCanje: 'SERVICIOS' as TipoCanje, condicionesCanje: f.condicionesCanje?.length ? f.condicionesCanje : [''] }
+      : { ...f, canje: false, tipoCanje: 'SERVICIOS' as TipoCanje, tipoPlan: '', medioPago: '', vigencia: '12', condicionesCanje: [] });
   };
+  const elegirTipoCanje = (t: TipoCanje) =>
+    setFinancial(f => t === 'EMPLEADO'
+      ? { ...f, tipoCanje: t, totalPlan: 0, condicionesCanje: [CONDICION_CANJE_EMPLEADO] }
+      : { ...f, tipoCanje: t, condicionesCanje: [''] });
   const setCondicion = (i: number, v: string) =>
     setFinancial(f => ({ ...f, condicionesCanje: f.condicionesCanje.map((c, j) => (j === i ? v : c)) }));
   const agregarCondicion = () =>
@@ -450,6 +456,7 @@ function CrearContratoContent() {
           vigencia: canje ? String(draft.financial.vigencia ?? '') : (v >= 3 && v <= 12 ? String(v) : '12'),
           modulo: !!draft.financial.modulo,
           canje,
+          tipoCanje: draft.financial.tipoCanje === 'EMPLEADO' ? 'EMPLEADO' : 'SERVICIOS',
           condicionesCanje: Array.isArray(draft.financial.condicionesCanje) ? draft.financial.condicionesCanje : [],
         })
       }
@@ -676,6 +683,9 @@ function CrearContratoContent() {
       case 6:
         if (financial.canje) {
           // CANJE: valor del programa, duración 1–12 y al menos una condición escrita.
+          if (financial.tipoCanje === 'EMPLEADO') {
+            return Number(financial.vigencia) >= 1 && Number(financial.vigencia) <= 12;
+          }
           return financial.totalPlan > 0 &&
                  Number(financial.vigencia) >= 1 && Number(financial.vigencia) <= 12 &&
                  financial.condicionesCanje.some(c => c.trim() !== '');
@@ -2003,15 +2013,27 @@ function CrearContratoContent() {
               {financial.canje ? (
                 <div className="space-y-4">
                   <p className="text-sm text-gray-600 bg-fuchsia-50 border border-fuchsia-200 rounded-md px-3 py-2">
-                    Forma de pago: <b>Canje</b> (sin inscripción ni cuotas). Escribe el valor del programa, la duración y las condiciones que quedarán en el contrato.
+                    Forma de pago: <b>Canje</b> (sin inscripción ni cuotas). {financial.tipoCanje === 'EMPLEADO' ? 'Canje de empleado: valor del programa 0 y condición «Cortesía de la empresa». Indica solo la duración.' : 'Escribe el valor del programa, la duración y las condiciones que quedarán en el contrato.'}
                   </p>
+                  <div>
+                    <span className="block text-sm font-medium text-gray-700 mb-1">Tipo de canje *</span>
+                    <div className="inline-flex rounded-md border border-fuchsia-300 overflow-hidden">
+                      {([['SERVICIOS', 'Servicios'], ['EMPLEADO', 'Empleado']] as [TipoCanje, string][]).map(([v, l]) => (
+                        <button key={v} type="button" onClick={() => elegirTipoCanje(v)}
+                          className={`px-4 py-1.5 text-sm font-semibold ${financial.tipoCanje === v ? 'bg-fuchsia-600 text-white' : 'bg-white text-fuchsia-700 hover:bg-fuchsia-50'}`}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="valorCanje" className="block text-sm font-medium text-gray-700 mb-1">Valor del programa *</label>
                       <input
                         id="valorCanje"
                         type="text"
-                        value={financial.totalPlan ? formatNumber(financial.totalPlan) : ''}
+                        value={financial.tipoCanje === 'EMPLEADO' ? '0' : financial.totalPlan ? formatNumber(financial.totalPlan) : ''}
+                        disabled={financial.tipoCanje === 'EMPLEADO'}
                         onChange={(e) => setFinancial({ ...financial, totalPlan: Number(e.target.value.replace(/\D/g, '')) || 0 })}
                         placeholder="Valor del programa entregado en canje"
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary-500 focus:border-primary-500"
@@ -2037,41 +2059,42 @@ function CrearContratoContent() {
                       />
                     </div>
                   </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="block text-sm font-medium text-gray-700">Condiciones del canje *</span>
-                      <button type="button" onClick={agregarCondicion}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-fuchsia-700 hover:text-fuchsia-900">
-                        <PlusIcon className="h-4 w-4" /> Agregar condición
-                      </button>
+                  {financial.tipoCanje === 'EMPLEADO' ? (
+                    <div>
+                      <span className="block text-sm font-medium text-gray-700 mb-1">Condiciones del canje</span>
+                      <p className="text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-md px-3 py-2">1. {CONDICION_CANJE_EMPLEADO}</p>
                     </div>
-                    <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                      <input type="checkbox" checked={esFuncionario(financial.condicionesCanje)}
-                        onChange={(e) => setFinancial(f => ({ ...f, condicionesCanje: e.target.checked ? [BENEFICIO_EMPRESARIAL] : [''] }))}
-                        className="h-4 w-4 rounded border-gray-300 text-fuchsia-600 focus:ring-fuchsia-500" />
-                      Funcionario <span className="text-xs font-normal text-gray-500">(condición: {BENEFICIO_EMPRESARIAL})</span>
-                    </label>
-                    <div className="space-y-2">
-                      {!esFuncionario(financial.condicionesCanje) && financial.condicionesCanje.map((c, i) => (
-                        <div key={i} className="flex items-start gap-2">
-                          <span className="mt-2 w-6 text-right text-sm font-semibold text-gray-500">{i + 1}.</span>
-                          <textarea
-                            aria-label={`Condición ${i + 1}`}
-                            value={c}
-                            maxLength={300}
-                            rows={2}
-                            onChange={(e) => setCondicion(i, e.target.value)}
-                            placeholder="Escribe la condición"
-                            className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                          />
-                          <button type="button" onClick={() => quitarCondicion(i)} title="Quitar condición"
-                            className="mt-2 text-gray-400 hover:text-red-600">
-                            <TrashIcon className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
+                  ) : (
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="block text-sm font-medium text-gray-700">Condiciones del canje *</span>
+                        <button type="button" onClick={agregarCondicion}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-fuchsia-700 hover:text-fuchsia-900">
+                          <PlusIcon className="h-4 w-4" /> Agregar condición
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {financial.condicionesCanje.map((c, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <span className="mt-2 w-6 text-right text-sm font-semibold text-gray-500">{i + 1}.</span>
+                            <textarea
+                              aria-label={`Condición ${i + 1}`}
+                              value={c}
+                              maxLength={300}
+                              rows={2}
+                              onChange={(e) => setCondicion(i, e.target.value)}
+                              placeholder="Escribe la condición"
+                              className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                            />
+                            <button type="button" onClick={() => quitarCondicion(i)} title="Quitar condición"
+                              className="mt-2 text-gray-400 hover:text-red-600">
+                              <TrashIcon className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               ) : (
               <div className="grid grid-cols-2 gap-4">

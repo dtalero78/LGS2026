@@ -15,6 +15,7 @@ import { filialFijaDeRol } from '@/lib/filial-fija';
 import { requirePermission } from '@/lib/api-permissions';
 import { registrarEventoContrato } from '@/lib/contrato-eventos';
 import { ComercialPermission } from '@/types/permissions';
+import { CONDICION_CANJE_EMPLEADO, normalizarTipoCanje } from '@/lib/canje';
 import crypto from 'crypto';
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
@@ -214,13 +215,22 @@ export const POST = handlerWithAuth(async (request, _ctx, session) => {
   // condiciones escritas a mano. Se imprime con la plantilla de canje del país.
   const canje = financial?.canje === true;
   let condicionesCanje: string[] = [];
+  // Subtipo: SERVICIOS (compromisos publicitarios, valor y condiciones escritas) o
+  // EMPLEADO (cortesía de la empresa: valor 0 y condición fija).
+  const tipoCanje = normalizarTipoCanje(financial?.tipoCanje);
   if (canje) {
     await requirePermission(session, ComercialPermission.CONTRATO_CANJE);
     if (esPrueba) throw new ValidationError('Un contrato de prueba no puede ser de canje.');
     if (financial?.modulo === true) throw new ValidationError('Un contrato CANJE no puede ser MODULO.');
-    if (!(parseMoney(financial?.totalPlan) > 0)) throw new ValidationError('Indica el valor del programa del canje.');
-    condicionesCanje = (Array.isArray(financial?.condicionesCanje) ? financial.condicionesCanje : [])
-      .map((c: any) => String(c ?? '').trim()).filter(Boolean);
+    if (tipoCanje === 'EMPLEADO') {
+      // Empleado: el servidor impone valor 0 y la condición fija, llegue lo que llegue.
+      financial.totalPlan = 0;
+      condicionesCanje = [CONDICION_CANJE_EMPLEADO];
+    } else {
+      if (!(parseMoney(financial?.totalPlan) > 0)) throw new ValidationError('Indica el valor del programa del canje.');
+      condicionesCanje = (Array.isArray(financial?.condicionesCanje) ? financial.condicionesCanje : [])
+        .map((c: any) => String(c ?? '').trim()).filter(Boolean);
+    }
     if (!condicionesCanje.length) throw new ValidationError('Escribe al menos una condición del canje.');
     if (condicionesCanje.length > 20) throw new ValidationError('Máximo 20 condiciones de canje.');
     if (condicionesCanje.some(c => c.length > 300)) throw new ValidationError('Cada condición del canje admite hasta 300 caracteres.');
@@ -410,8 +420,8 @@ export const POST = handlerWithAuth(async (request, _ctx, session) => {
   }
   if (canje) {
     const upd = await client.query(
-      `UPDATE "PEOPLE" SET "tipoContrato" = 'CANJE', "condicionesCanje" = $2::jsonb WHERE "_id" = $1 RETURNING *`,
-      [titularId, JSON.stringify(condicionesCanje)]);
+      `UPDATE "PEOPLE" SET "tipoContrato" = 'CANJE', "tipoCanje" = $3, "condicionesCanje" = $2::jsonb WHERE "_id" = $1 RETURNING *`,
+      [titularId, JSON.stringify(condicionesCanje), tipoCanje]);
     titularResult.rows[0] = upd.rows[0];
   }
   return { contrato, titularResult };
@@ -518,7 +528,7 @@ export const POST = handlerWithAuth(async (request, _ctx, session) => {
   }
 
   // 4. Create FINANCIERO if financial data present
-  if (financial && financial.totalPlan) {
+  if (financial && (financial.totalPlan || canje)) {
     const finResult = await query(
       `INSERT INTO "FINANCIEROS" ("_id", "contrato", "totalPlan", "numeroCuotas", "valorCuota",
         "pagoInscripcion", "saldo", "fechaPago", "medioPago", "vigencia", "plan",
@@ -535,7 +545,7 @@ export const POST = handlerWithAuth(async (request, _ctx, session) => {
   // Un CANJE no tiene inscripción: no se crea la cuota #0 (quedaría pendiente en
   // Recaudos con valor 0). Sus beneficiarios llevan la misma marca que el titular.
   if (canje) {
-    await query(`UPDATE "PEOPLE" SET "tipoContrato" = 'CANJE' WHERE "contrato" = $1 AND "tipoUsuario" = 'BENEFICIARIO'`, [contrato]);
+    await query(`UPDATE "PEOPLE" SET "tipoContrato" = 'CANJE', "tipoCanje" = $2 WHERE "contrato" = $1 AND "tipoUsuario" = 'BENEFICIARIO'`, [contrato, tipoCanje]);
   } else if (financial && financial.totalPlan) {
 
     // 5. Crear registro inicial en PAGOS_TITULARES (cuota #0) — best effort.

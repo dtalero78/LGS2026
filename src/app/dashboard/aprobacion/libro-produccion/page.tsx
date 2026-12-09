@@ -57,6 +57,7 @@ interface Registro {
   papeleraEn?: string | null
   /** Contrato CANJE: pestaña propia. */
   canje?: boolean
+  tipoCanje?: 'SERVICIOS' | 'EMPLEADO' | null
   estado: string | null; observaciones: string | null; pais: string | null
   notas?: { total: number; ultima: { texto: string; usuario: string | null; fecha: string } | null }
   titular: { nombre: string; documento: string; telefono: string; correo: string; direccion: string; ciudad: string }
@@ -169,9 +170,9 @@ const COLS: Col[] = [
   { key: 'semana', header: 'Semana', w: 104, titular: r => <>{r.semana ? etiquetaSemana(r.semana) : '—'}{r.traslado && <TrasladoTag t={r.traslado} />}</> },
   { key: 'ingreso', header: 'Fecha ingreso', w: 104, titular: r => fmtF(r.fechaIngreso) },
   { key: 'pago', header: 'Fecha de pago', w: 104, titular: r => fmtF(r.fechaPago) },
-  { key: 'contrato', header: 'N° Contrato', w: 112, titular: r => r.revisarDocumentacion
+  { key: 'contrato', header: 'N° Contrato', w: 112, titular: r => <>{r.revisarDocumentacion
       ? <span className="inline-flex items-center gap-1" title={`Revisar documentación: ${r.revisarDocumentacion}`}>{r.contrato}<span className={`px-1 rounded text-[10px] font-bold ${REVISAR_DOC.cls}`}>⚠ Doc</span></span>
-      : r.contrato },
+      : r.contrato}{r.canje && <span className={`ml-1 px-1 rounded text-[10px] font-bold ${r.tipoCanje === 'EMPLEADO' ? 'bg-amber-100 text-amber-800' : 'bg-fuchsia-100 text-fuchsia-800'}`}>{r.tipoCanje === 'EMPLEADO' ? 'EMPLEADO' : 'SERVICIOS'}</span>}</> },
   { key: 'titular', header: 'Titular', w: 230, titular: r => r.titular.nombre, benef: b => b.nombre },
   { key: 'cedula', header: 'Cédula titular', w: 116, titular: r => r.titular.documento, benef: b => b.documento },
   { key: 'tel', header: 'Teléfono titular', w: 124, titular: r => r.titular.telefono, benef: b => b.telefono },

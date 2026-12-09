@@ -99,6 +99,8 @@ export interface RegistroLibro {
   papeleraEn: string | null;
   /** Contrato CANJE (PEOPLE.tipoContrato): va en su pestaña, nunca en el Libro ni en la Papelera. */
   canje: boolean;
+  /** Subtipo del canje: SERVICIOS o EMPLEADO (null si no es canje). */
+  tipoCanje: 'SERVICIOS' | 'EMPLEADO' | null;
   estado: string | null; observaciones: string | null; pais: string | null;
   /** Notas Comercial (última + total). La ruta las vacía si quien consulta no tiene PERSON.INFO.NOTA_COMERCIAL_VER. */
   notas: ResumenNotas;
@@ -186,6 +188,7 @@ async function construir(
               ${VIG_LOCAL_SQL} AS vig_local,
               to_char(p."papeleraEn" AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD"T"HH24:MI') AS papelera_en,
               (UPPER(COALESCE(p."tipoContrato",'')) = 'CANJE') AS es_canje,
+              p."tipoCanje" AS tipo_canje,
               (COALESCE(p."hashConsentimiento",'') <> '') AS firmado,
               (CASE WHEN jsonb_typeof(p."documentacion") = 'array' THEN jsonb_array_length(p."documentacion") ELSE 0 END) > 0 AS con_docs,
               (p."reciboInscripcion" IS NOT NULL) AS con_recibo,
@@ -303,6 +306,7 @@ async function construir(
       rechazo: rechazoPor.get(t._id) || null,
       papeleraEn: t.papelera_en || null,
       canje: t.es_canje === true,
+      tipoCanje: t.es_canje === true ? (String(t.tipo_canje || '').toUpperCase() === 'EMPLEADO' ? 'EMPLEADO' : 'SERVICIOS') : null,
       estado: t.estado || null,
       observaciones: t.observacionesContrato || null,
       notas: notasPor.get(t.contrato) || { total: 0, ultima: null },

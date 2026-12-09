@@ -26,6 +26,7 @@ interface ContratoCanje {
   fechaIngreso: string | null
   firmado: boolean
   condicionesCanje: string[] | string | null
+  tipoCanje?: string | null
   totalPlan: string | number | null
   beneficiarios: Beneficiario[]
 }
@@ -167,7 +168,7 @@ function ContratosCanje() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap font-medium text-gray-700">{c.contrato}</td>
+                      <td className="px-3 py-3 whitespace-nowrap font-medium text-gray-700">{c.contrato}{' '}<span className={`ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${c.tipoCanje === 'EMPLEADO' ? 'bg-amber-100 text-amber-800' : 'bg-fuchsia-100 text-fuchsia-800'}`}>{c.tipoCanje === 'EMPLEADO' ? 'EMPLEADO' : 'SERVICIOS'}</span></td>
                       <td className="px-3 py-3 whitespace-nowrap text-gray-600">{fmtFecha(c.fecha)}</td>
                       <td className="px-3 py-3 whitespace-nowrap text-gray-700">{fmtValor(c.totalPlan)}</td>
                       <td className="px-3 py-3 whitespace-nowrap text-gray-700">{c.vigencia ? `${c.vigencia} ${Number(c.vigencia) === 1 ? 'mes' : 'meses'}` : '—'}</td>
