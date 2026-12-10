@@ -14,6 +14,7 @@ Las entradas sin commit (`local`) son cambios documentados antes de commitear.
 
 | Commit | Description |
 |---|---|
+| local | **«Ver liquidación» en Control de Horas** (2026-12-10): quien tiene `ADMINISTRACION.GESTION_ADVISORS.VER` ve el botón al consultar a otro advisor; abre Gestión Advisors › Detalle Advisors con ese advisor y ese mes (`?advisor=&periodo=`). |
 | local | **«Mis horas y facturas» pasa a Control de Horas** (2026-12-10): el botón sale del encabezado del Panel Advisor y queda en el de Académico › Advisors › Control Horas, solo en el control propio. |
 | local | **Canje Servicios / Canje Empleado (2026-12-09)**: Crear Contrato (paso Financiero de un canje) ofrece el *Tipo de canje*: **Servicios** (igual que antes) o **Empleado** (valor del programa 0, condición fija «Cortesía de la empresa», solo se digita la duración; el servidor lo impone y crea igual su FINANCIEROS). Nueva columna `PEOPLE.tipoCanje` ([add-tipo-canje.js](scripts/add-tipo-canje.js): correr `--apply` ANTES de desplegar; rellena los existentes, «Beneficio Empresarial» → EMPLEADO). Etiqueta del subtipo en Aprobación › Contratos Canje, Libro de Producción (pestaña Canje) y la ficha. Se retira la casilla «Funcionario». |
 | local | **Panel Advisor — días con más de 3 clases** (2026-12-05): el calendario mensual sigue mostrando 3 clases por día; cuando hay más, el día se enmarca en **rojo** y el aviso «+N MÁS» sale en rojo, negrita y mayúsculas ([panel-advisor/page.tsx](../src/app/panel-advisor/page.tsx)) |

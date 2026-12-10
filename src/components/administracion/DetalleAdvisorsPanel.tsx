@@ -8,7 +8,8 @@
  * Clic en un advisor → sus eventos del mes. Valores solo con VER_COMPENSACION.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import toast from 'react-hot-toast'
 import CorteGestion, { type PermisosCorte } from './CorteGestion'
 import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { exportToExcel } from '@/lib/export-excel'
@@ -23,8 +24,10 @@ const TIPO_CLS: Record<string, string> = {
   POR_HORAS: 'bg-sky-100 text-sky-800', SEMIPLANTA: 'bg-violet-100 text-violet-800', PLANTA: 'bg-emerald-100 text-emerald-800',
 }
 
-export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExportar, permisos, onCambio }: {
+export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExportar, permisos, onCambio, abrirAdvisorId, onAbierto }: {
   liq: Liquidacion | null; cortes: CorteInfo[]; loading: boolean; puedeExportar: boolean; permisos: PermisosCorte; onCambio: () => void
+  /** Abre de una vez el detalle de este advisor (llegada desde Control de Horas). */
+  abrirAdvisorId?: string | null; onAbierto?: () => void
 }) {
   const [pestana, setPestana] = useState<'corte' | 'eventos' | 'historial'>('corte')
   const [historial, setHistorial] = useState<any[] | null>(null)
@@ -65,6 +68,16 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
       if (mismo) setDetalle(mismo)
     } catch (e) { handleApiError(e, 'No se pudieron cargar los eventos') } finally { setCargandoDet(false) }
   }
+
+  useEffect(() => {
+    if (!abrirAdvisorId || !liq) return
+    const a = liq.advisors.find(x => x.advisorId === abrirAdvisorId && x.programaLiq === 'LGS')
+      || liq.advisors.find(x => x.advisorId === abrirAdvisorId)
+    if (a) abrir(a)
+    else toast.error('Ese advisor no tiene liquidación en este mes.')
+    onAbierto?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirAdvisorId, liq])
 
   const exportar = () => {
     if (!liq) return

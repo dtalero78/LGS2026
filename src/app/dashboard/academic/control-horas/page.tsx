@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { PermissionGuard } from '@/components/permissions'
 import { usePermissions } from '@/hooks/usePermissions'
-import { AcademicoPermission } from '@/types/permissions'
+import { AcademicoPermission, AdministracionPermission } from '@/types/permissions'
 import { ClockIcon, ChevronLeftIcon, ChevronRightIcon, ArrowPathIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import toast from 'react-hot-toast'
 
@@ -501,6 +501,15 @@ function ControlHorasContent() {
           <a href="/panel-advisor/mis-horas"
             className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-sky-700 rounded-md hover:bg-sky-800">
             Mis horas y facturas
+          </a>
+        )}
+
+        {/* Ver liquidación: para quien tiene Gestión Advisors; abre al advisor y mes que está viendo. */}
+        {currentAdvisor?._id && (currentAdvisor.email || '').toLowerCase() !== (myEmail || '').toLowerCase()
+          && hasPermission(AdministracionPermission.GESTION_ADVISORS_VER) && (
+          <a href={`/dashboard/administracion/gestion-advisors?advisor=${encodeURIComponent(currentAdvisor._id)}&periodo=${year}-${String(month).padStart(2, '0')}`}
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-sky-700 rounded-md hover:bg-sky-800">
+            Ver liquidación
           </a>
         )}
       </div>

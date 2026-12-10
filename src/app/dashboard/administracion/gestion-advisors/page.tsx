@@ -49,6 +49,17 @@ export default function GestionAdvisorsPage() {
   const [periodo, setPeriodo] = useState(mesActual)
   const [liq, setLiq] = useState<Liquidacion | null>(null)
   const [loading, setLoading] = useState(false)
+  // Enlace «Ver liquidación» de Control de Horas: ?advisor=<id>&periodo=YYYY-MM
+  const [abrirAdvisorId, setAbrirAdvisorId] = useState<string | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const advisor = q.get('advisor')
+    if (!advisor) return
+    const p = q.get('periodo')
+    if (p && /^\d{4}-\d{2}$/.test(p)) setPeriodo(p)
+    setTab('detalle')
+    setAbrirAdvisorId(advisor)
+  }, [])
 
   const cargar = useCallback(async () => {
     setLoading(true)
@@ -121,7 +132,8 @@ export default function GestionAdvisorsPage() {
             <ConsolidadoPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} bloqueoGrupo={bloqueoGrupo} loading={loading} puedeExportar={puedeExportar}
               puedeImprimir={puedeImprimir} puedeTipoCambio={puedeTarifas} onTipoCambio={cargar} />
           )}
-          {tab === 'detalle' && <DetalleAdvisorsPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} loading={loading} puedeExportar={puedeExportar} permisos={permisos} onCambio={cargar} />}
+          {tab === 'detalle' && <DetalleAdvisorsPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} loading={loading} puedeExportar={puedeExportar} permisos={permisos} onCambio={cargar}
+            abrirAdvisorId={abrirAdvisorId} onAbierto={() => setAbrirAdvisorId(null)} />}
           {tab === 'advisors' && <AdvisorsPagoPanel puedeEditar={puedeFicha} />}
           {tab === 'tarifas' && verTarifas && <TarifasPanel puedeEditar={puedeTarifas} />}
         </div>
