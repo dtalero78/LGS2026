@@ -16,10 +16,10 @@ import {
 } from './liquidacion-tipos'
 
 export interface PermisosCorte {
-  ajustar: boolean; horasOk: boolean; devolver: boolean; verificar: boolean; pagar: boolean; reabrir: boolean; verValores: boolean
+  ajustar: boolean; horasOk: boolean; devolver: boolean; verificar: boolean; pagar: boolean; reabrir: boolean; verValores: boolean; bono: boolean
 }
 
-async function accion(body: Record<string, any>) {
+export async function accion(body: Record<string, any>) {
   const res = await fetch('/api/postgres/administracion/cortes/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const j = await res.json().catch(() => ({}))
   if (!res.ok || !j?.success) throw new Error(j?.details || j?.error || `Error ${res.status}`)
@@ -81,6 +81,7 @@ function UnCorte({ a, c, periodo, semanas, p, onCambio }: { a: AdvisorLiq; c: Co
         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${ESTADO_CORTE[c.estado].cls}`}>{ESTADO_CORTE[c.estado].l}</span>
         <span className="text-sm tabular-nums text-gray-700"><b>{fmtH(c.horas)}</b> h</span>
         {p.verValores && c.valor !== null && <span className="text-sm tabular-nums font-semibold text-sky-900">{fmtMoneda(c.valor, c.moneda)} {c.moneda}</span>}
+        {c.bono && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">🎁 incluye bono{p.verValores && a.bono.pagado?.monto ? ` ${fmtMoneda(a.bono.pagado.monto, a.bono.pagado.moneda)}` : ''}</span>}
         {c.requiereFactura && !cerrado && <span className="text-[11px] text-gray-500">factura hasta el {c.plazoReenvio && c.plazoReenvio > c.plazo ? c.plazoReenvio : c.plazo}</span>}
         {cerrado && <span className="text-[11px] text-emerald-800">verificó {c.verificadoPor}{c.pagadoEn ? ` · pagado ${c.pagadoEn.slice(0, 10)} (${c.referenciaPago})` : ''}</span>}
       </div>

@@ -24,6 +24,7 @@ import { ValidationError } from '@/lib/errors';
 import FESTIVOS from '@/data/festivos.json';
 import { grupoPagoDe, MONEDA_POR_PAIS, PAISES_PAGO } from '@/services/gestion-advisors.service';
 import { kidsIntake } from '@/lib/kids-intake';
+import { periodoConDelta } from '@/lib/bono-advisor';
 
 export type Pais = 'Chile' | 'Colombia' | 'Ecuador';
 export const TIPOS_CLASE = ['sesiones', 'jumps', 'training', 'clubes', 'welcome', 'essential', 'examen', 'otros', 'administrativas', 'kids', 'ajustes'] as const;
@@ -113,7 +114,9 @@ export interface AdvisorLiq {
   advisorId: string; nombre: string; email: string | null; activo: boolean;
   pais: Pais; tipoContratacion: string; categoriaTarifa: string; programa: string;
   porTipo: PorTipo; porConcepto: Record<Concepto, number>; sinAsistentes: number;
-  semanas: { n: number; total: number; porTipo: PorTipo }[];
+  semanas: { n: number; total: number; porTipo: PorTipo; festivos: number; sinAsistentes: number; canceladas: number; suspendidas: number }[];
+  /** Bono: `pagado` se paga en ESTE mes (marcado el anterior); `marcado` se pagará el siguiente. */
+  bono: { pagado: BonoInfo | null; marcado: BonoInfo | null };
   quincenas: { q1: number; q2: number };
   total: number; reparto: PorPais;
   noPagadas: { canceladas: number; suspendidas: number; noAsistio: number };
@@ -127,11 +130,16 @@ export interface AdvisorLiq {
   valor: null | {
     moneda: string; normal: number; festivo: number; exam: number; extras: number; fijo: number; total: number;
     reparto: PorPais; tarifas: Partial<Record<Concepto, number>>; faltanTarifas: Concepto[];
+    /** Bono incluido en `total`. */
+    bono: number;
   };
   /** Cortes de pago: Colombia Q1 + Q2; Chile y Ecuador MES. */
-  cortes: { corte: Corte; horas: number; valor: number | null }[];
+  cortes: { corte: Corte; horas: number; valor: number | null; bono: boolean }[];
   eventos?: EventoLiq[];
 }
+
+/** `monto` null = quien consulta no ve compensación. */
+export interface BonoInfo { monto: number | null; moneda: string; periodoMarcado: string; marcadoPor: string | null }
 
 export type Corte = 'MES' | 'Q1' | 'Q2';
 export const cortesDe = (pais: Pais): Corte[] => (pais === 'Colombia' ? ['Q1', 'Q2'] : ['MES']);
@@ -235,7 +243,8 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
         programaLiq, advisorId: a._id, nombre: a.nombre || a._id, email: a.email || null, activo: !!a.activo, pais: a.grupo,
         tipoContratacion: a.tipoContratacion, categoriaTarifa: a.categoriaTarifa, programa: a.programa,
         porTipo: ceroTipo(), porConcepto: { NORMAL: 0, FESTIVO: 0, EXAM_INTERN: 0 }, sinAsistentes: 0,
-        semanas: semanas.map((s) => ({ n: s.n, total: 0, porTipo: ceroTipo() })), quincenas: { q1: 0, q2: 0 },
+        semanas: semanas.map((s) => ({ n: s.n, total: 0, porTipo: ceroTipo(), festivos: 0, sinAsistentes: 0, canceladas: 0, suspendidas: 0 })),
+        bono: { pagado: null, marcado: null }, quincenas: { q1: 0, q2: 0 },
         total: 0, reparto: ceroPais(), noPagadas: { canceladas: 0, suspendidas: 0, noAsistio: 0 }, valor: null, _eventos: [],
         porConceptoQ: { q1: { NORMAL: 0, FESTIVO: 0, EXAM_INTERN: 0 }, q2: { NORMAL: 0, FESTIVO: 0, EXAM_INTERN: 0 } },
         extras: { q1: 0, q2: 0 }, gestionAdmin: 0, ajustes: 0, cortes: [],
@@ -247,6 +256,7 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
   const sumar = (r: AdvisorLiq, fecha: string, tipo: TipoClase, concepto: Concepto, horas: number) => {
     r.porTipo[tipo] += horas; r.porConcepto[concepto] += horas; r.total += horas;
     const s = r.semanas[semanaDe(fecha) - 1]; s.total += horas; s.porTipo[tipo] += horas;
+    if (concepto === 'FESTIVO') s.festivos += horas;
     const q = Number(fecha.slice(8, 10)) <= 15 ? 'q1' : 'q2';
     r.quincenas[q] += horas; r.porConceptoQ[q][concepto] += horas;
   };
@@ -266,7 +276,7 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
     if (fuente && totalFuente > 0) for (const p of PAISES_PAGO) reparto[p as Pais] = fuente[p as Pais] / totalFuente;
     else reparto[pais] = 1;
     sumar(r, g.fecha, tipo, concepto, horas);
-    if (sinAsis) r.sinAsistentes++;
+    if (sinAsis) { r.sinAsistentes++; r.semanas[semanaDe(g.fecha) - 1].sinAsistentes++; }
     for (const p of PAISES_PAGO) r.reparto[p as Pais] += horas * reparto[p as Pais];
     r._eventos.push({
       eventoId: e0._id, fecha: g.fecha, hora: g.hora, semana: semanaDe(g.fecha), quincena: Number(g.fecha.slice(8, 10)) <= 15 ? 1 : 2,
@@ -290,10 +300,12 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
 
   for (const l of logs) {
     const a = advPorId.get(l.advisorId); if (!a) continue;
-    if (!fechaLocal(new Date(l.fechaEvento), TZ[a.grupo as Pais]).startsWith(periodo)) continue;
+    const fecha = fechaLocal(new Date(l.fechaEvento), TZ[a.grupo as Pais]);
+    if (!fecha.startsWith(periodo)) continue;
     const r = base(a);
-    if (l.estado === 'Canceled') r.noPagadas.canceladas++;
-    else if (l.estado === 'Suspended') r.noPagadas.suspendidas++;
+    const sem = r.semanas[semanaDe(fecha) - 1];
+    if (l.estado === 'Canceled') { r.noPagadas.canceladas++; sem.canceladas++; }
+    else if (l.estado === 'Suspended') { r.noPagadas.suspendidas++; sem.suspendidas++; }
     else if (l.estado === 'NoAsistio') r.noPagadas.noAsistio++;
   }
 
@@ -328,7 +340,7 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
         if (fuente && tf > 0) for (const p of PAISES_PAGO) reparto[p as Pais] = fuente[p as Pais] / tf;
         else reparto[a.grupo as Pais] = 1;
         sumar(r, s.fecha, 'kids', concepto, horas);
-        if (sinAsis) r.sinAsistentes++;
+        if (sinAsis) { r.sinAsistentes++; r.semanas[semanaDe(s.fecha) - 1].sinAsistentes++; }
         for (const p of PAISES_PAGO) r.reparto[p as Pais] += horas * reparto[p as Pais];
         r._eventos.push({
           eventoId: s.id, fecha: s.fecha,
@@ -378,12 +390,27 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
     }
     r.porTipo.ajustes += h; r.total += h; r.quincenas[q] += h;
     if (aj.alcance === 'SEMANA' && aj.semanaInicio) {
-      const s = r.semanas[semanaDe(aj.semanaInicio) - 1]; if (s) { s.total += h; s.porTipo.ajustes += h; }
+      const s = r.semanas[semanaDe(aj.semanaInicio) - 1];
+      if (s) { s.total += h; s.porTipo.ajustes += h; if (aj.concepto === 'FESTIVO') s.festivos += h; }
     }
     // El ajuste se reparte entre países en la misma proporción que las horas del advisor.
     const base0 = r.total - h;
     if (base0 > 0) { const rep = { ...r.reparto }; for (const p of PAISES_PAGO) r.reparto[p as Pais] += h * (rep[p as Pais] / base0); }
     else r.reparto[a.grupo as Pais] += h;
+  }
+
+  // ── Bonos: el marcado el mes anterior se paga en este; el marcado este mes, en el siguiente. ──
+  const anterior = periodoConDelta(periodo, -1);
+  const bonos = await queryMany<any>(
+    `SELECT "advisorId", "periodo", "monto", "moneda", "marcadoPor" FROM "BONOS_ADVISOR"
+      WHERE "periodo" IN ($1, $2) ${opts.advisorId ? `AND "advisorId" = $3` : ''}`,
+    opts.advisorId ? [anterior, periodo, opts.advisorId] : [anterior, periodo]);
+  for (const b of bonos) {
+    const a = advPorId.get(b.advisorId); if (!a) continue;
+    // Un solo bono por advisor: va en su fila LGS (solo Kids: en la de Kids). Aplica aunque no tenga horas.
+    const r = base(a, a.programa === 'KIDS' ? 'KIDS' : 'LGS');
+    const info: BonoInfo = { monto: Number(b.monto), moneda: b.moneda, periodoMarcado: b.periodo, marcadoPor: b.marcadoPor };
+    if (b.periodo === anterior) r.bono.pagado = info; else r.bono.marcado = info;
   }
 
   // Valores
@@ -430,21 +457,28 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
         const f = conFijo ? fijo : 0;
         return { normal, festivo, exam, extras: ext, fijo: f, total: normal + festivo + exam + ext + f };
       };
+      const bono = r.bono.pagado?.monto || 0;
       const v = valorDe(r.porConcepto, r.extras.q1 + r.extras.q2, true);
+      v.total += bono;
       const reparto = ceroPais();
       for (const p of PAISES_PAGO) reparto[p as Pais] = r.total > 0 ? v.total * (r.reparto[p as Pais] / r.total) : (p === r.pais ? v.total : 0);
       r.valor = { moneda, normal: r2(v.normal), festivo: r2(v.festivo), exam: r2(v.exam), extras: r2(v.extras), fijo: r2(v.fijo), total: r2(v.total),
-        reparto: { Chile: r2(reparto.Chile), Colombia: r2(reparto.Colombia), Ecuador: r2(reparto.Ecuador) }, tarifas: ts, faltanTarifas: faltan };
-      // Por quincena (Colombia): el fijo, si lo hubiera, va en la 2da.
+        reparto: { Chile: r2(reparto.Chile), Colombia: r2(reparto.Colombia), Ecuador: r2(reparto.Ecuador) }, tarifas: ts, faltanTarifas: faltan, bono: r2(bono) };
+      // Por quincena (Colombia): el fijo, si lo hubiera, va en la 2da; el bono, en la 1ra.
       r.cortes = cortesDe(r.pais).map((c) => c === 'MES'
-        ? { corte: c, horas: r2(r.total), valor: r2(v.total) }
+        ? { corte: c, horas: r2(r.total), valor: r2(v.total), bono: !!r.bono.pagado }
         : { corte: c, horas: r2(r.quincenas[c === 'Q1' ? 'q1' : 'q2']),
-            valor: r2(valorDe(r.porConceptoQ[c === 'Q1' ? 'q1' : 'q2'], r.extras[c === 'Q1' ? 'q1' : 'q2'], c === 'Q2').total) });
+            valor: r2(valorDe(r.porConceptoQ[c === 'Q1' ? 'q1' : 'q2'], r.extras[c === 'Q1' ? 'q1' : 'q2'], c === 'Q2').total + (c === 'Q1' ? bono : 0)),
+            bono: c === 'Q1' && !!r.bono.pagado });
     }
   }
   for (const r of res.values()) {
     if (!r.cortes.length) {
-      r.cortes = cortesDe(r.pais).map((c) => ({ corte: c, horas: r2(c === 'MES' ? r.total : r.quincenas[c === 'Q1' ? 'q1' : 'q2']), valor: null }));
+      r.cortes = cortesDe(r.pais).map((c) => ({ corte: c, horas: r2(c === 'MES' ? r.total : r.quincenas[c === 'Q1' ? 'q1' : 'q2']), valor: null, bono: c !== 'Q2' && !!r.bono.pagado }));
+    }
+    if (!opts.verValores) {
+      if (r.bono.pagado) r.bono.pagado.monto = null;
+      if (r.bono.marcado) r.bono.marcado.monto = null;
     }
   }
 

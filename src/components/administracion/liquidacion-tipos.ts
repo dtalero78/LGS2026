@@ -40,6 +40,7 @@ export interface CorteInfo {
   liqId: string | null; advisorId: string; programa: 'LGS' | 'KIDS'; corte: Corte
   estado: EstadoCorte; requiereFactura: boolean; plazo: string; plazoReenvio: string | null
   horas: number; valor: number | null; moneda: string
+  bono: boolean
   horasOk: boolean; horasOkPor: string | null
   verificadoPor: string | null; verificadoEn: string | null; pagadoPor: string | null; pagadoEn: string | null; referenciaPago: string | null
   snapshot: any; cambioTrasVerificar: boolean
@@ -68,21 +69,25 @@ export interface EventoLiq {
   festivo: string | null; reparto: PorPais
 }
 
+export interface BonoInfo { monto: number | null; moneda: string; periodoMarcado: string; marcadoPor: string | null }
+
 export interface AdvisorLiq {
   programaLiq: 'LGS' | 'KIDS'
   advisorId: string; nombre: string; email: string | null; activo: boolean
   pais: Pais; tipoContratacion: string; categoriaTarifa: string; programa: string
   porTipo: PorTipo; porConcepto: Record<Concepto, number>; sinAsistentes: number
-  semanas: { n: number; total: number; porTipo: PorTipo }[]
+  semanas: { n: number; total: number; porTipo: PorTipo; festivos: number; sinAsistentes: number; canceladas: number; suspendidas: number }[]
+  bono: { pagado: BonoInfo | null; marcado: BonoInfo | null }
   quincenas: { q1: number; q2: number }
   total: number; reparto: PorPais
   noPagadas: { canceladas: number; suspendidas: number; noAsistio: number }
   porConceptoQ: { q1: Record<Concepto, number>; q2: Record<Concepto, number> }
   extras: { q1: number; q2: number }; gestionAdmin: number; ajustes: number
-  cortes: { corte: Corte; horas: number; valor: number | null }[]
+  cortes: { corte: Corte; horas: number; valor: number | null; bono: boolean }[]
   valor: null | {
     moneda: string; normal: number; festivo: number; exam: number; extras: number; fijo: number; total: number
     reparto: PorPais; tarifas: Partial<Record<Concepto, number>>; faltanTarifas: Concepto[]
+    bono: number
   }
   eventos?: EventoLiq[]
 }

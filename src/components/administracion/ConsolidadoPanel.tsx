@@ -85,7 +85,7 @@ export default function ConsolidadoPanel({ liq, cortes, bloqueoGrupo, loading, p
     for (const p of PAISES) {
       const lista = liq.advisors.filter(a => a.pais === p)
       if (p === 'Colombia') {
-        const tot = (q: 'q1' | 'q2') => lista.reduce((s, a) => s + (a.valor && a.total > 0 ? a.valor.total * (a.quincenas[q] / a.total) : 0), 0)
+        const tot = (q: 'q1' | 'q2') => lista.reduce((s, a) => s + (a.valor ? (a.total > 0 ? (a.valor.total - a.valor.bono) * (a.quincenas[q] / a.total) : 0) + (q === 'q1' ? a.valor.bono : 0) : 0), 0)
         out.push({ k: 'CO1', pais: p, etiqueta: 'Colombia · 1ra quincena (paga el 20)', advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q1, 0), local: tot('q1') })
         out.push({ k: 'CO2', pais: p, etiqueta: 'Colombia · 2da quincena (paga el 5)', advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q2, 0), local: tot('q2') })
       } else {

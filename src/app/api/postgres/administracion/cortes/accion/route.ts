@@ -4,7 +4,7 @@ import { requirePermission } from '@/lib/api-permissions';
 import { ValidationError } from '@/lib/errors';
 import { AdministracionPermission } from '@/types/permissions';
 import {
-  agregarAjuste, marcarHorasOk, devolverFactura, verificar, registrarPago, reabrir, type Actor,
+  agregarAjuste, marcarHorasOk, devolverFactura, verificar, registrarPago, reabrir, marcarBono, type Actor,
 } from '@/services/liq-flujo.service';
 
 /**
@@ -16,6 +16,7 @@ import {
  *   VERIFICAR (VERIFICAR)
  *   PAGAR     (REGISTRAR_PAGO)   { fecha, referencia }
  *   REABRIR   (solo SUPER_ADMIN) { motivo }
+ *   BONO      (BONO)             { dar: boolean }  (periodo = mes en que se marca; sin corte)
  */
 export const POST = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) => {
   const b = await req.json().catch(() => ({}));
@@ -30,6 +31,10 @@ export const POST = handlerWithStaffAuth(async (req: NextRequest, _ctx, session)
     case 'HORAS_OK':
       await requirePermission(session, AdministracionPermission.HORAS_OK);
       await marcarHorasOk({ ...base, ok: b.ok !== false }, actor);
+      break;
+    case 'BONO':
+      await requirePermission(session, AdministracionPermission.BONO);
+      await marcarBono({ advisorId: base.advisorId, periodo: base.periodo, dar: b.dar === true }, actor);
       break;
     case 'DEVOLVER':
       await requirePermission(session, AdministracionPermission.FACTURA_DEVOLVER);

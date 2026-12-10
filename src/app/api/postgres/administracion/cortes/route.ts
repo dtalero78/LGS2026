@@ -15,7 +15,7 @@ export const GET = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) 
   const verValores = await hasPermission(session, AdministracionPermission.VER_COMPENSACION);
   const cortes = await listarCortes(periodo);
   const salida = verValores ? cortes : cortes.map((c) => ({
-    ...c, valor: null, snapshot: c.snapshot ? { ...c.snapshot, valor: null, valorMes: null, tarifas: null, fijo: null } : null,
+    ...c, valor: null, snapshot: c.snapshot ? { ...c.snapshot, bono: null, valor: null, valorMes: null, tarifas: null, fijo: null } : null,
     factura: c.factura ? { ...c.factura, extraido: c.factura.extraido ? { ...c.factura.extraido, bruto: null, retencion: null, liquido: null } : null,
       inconsistencias: c.factura.inconsistencias.filter((i) => !i.startsWith('Valor bruto')) } : null,
   }));

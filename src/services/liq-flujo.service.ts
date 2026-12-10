@@ -22,7 +22,9 @@ import { ValidationError, NotFoundError, ForbiddenError, ConflictError } from '@
 import { generateId } from '@/lib/id-generator';
 import { spacesClient, SPACES_BUCKET } from '@/lib/spaces';
 import { llamarOpenAIJson, archivoComoContenidoIA } from '@/services/recibo-extract.service';
-import { calcularLiquidacion, type AdvisorLiq, type Corte, type Liquidacion } from '@/services/liquidacion-advisors.service';
+import { calcularLiquidacion, cortesDe, type AdvisorLiq, type Corte, type Liquidacion, type Pais } from '@/services/liquidacion-advisors.service';
+import { BONO_ADVISOR, periodoConDelta } from '@/lib/bono-advisor';
+import { grupoPagoDe } from '@/services/gestion-advisors.service';
 
 export type EstadoCorte = 'ABIERTO' | 'FACTURA_RECIBIDA' | 'DEVUELTA' | 'SIN_FACTURA' | 'SIN_HORAS' | 'VERIFICADO' | 'PAGADO';
 export const CONCEPTOS_AJUSTE = ['NORMAL', 'FESTIVO', 'EXAM_INTERN', 'SIN_ASISTENTES', 'EXTRA_AUTORIZADA', 'GESTION_ADMIN'] as const;
@@ -72,6 +74,8 @@ export interface CorteInfo {
   liqId: string | null; advisorId: string; programa: 'LGS' | 'KIDS'; corte: Corte;
   estado: EstadoCorte; requiereFactura: boolean; plazo: string; plazoReenvio: string | null;
   horas: number; valor: number | null; moneda: string;
+  /** El valor de este corte incluye un bono. */
+  bono: boolean;
   horasOk: boolean; horasOkPor: string | null;
   verificadoPor: string | null; verificadoEn: string | null; pagadoPor: string | null; pagadoEn: string | null; referenciaPago: string | null;
   snapshot: any; cambioTrasVerificar: boolean;
@@ -189,7 +193,7 @@ export async function listarCortes(periodo: string, liq?: Liquidacion, advisorId
       const conjunto = vivas.length ? vivas : todas.filter((x) => x.estado === 'DEVUELTA');
       const f = vivas.find((x) => x.estado === 'RECIBIDA') || conjunto[0];
       const plazo = plazoFactura(periodo, c.corte);
-      const requiereFactura = a.tipoContratacion !== 'PLANTA' && (a.tipoContratacion === 'SEMIPLANTA' || c.horas > 0);
+      const requiereFactura = a.tipoContratacion !== 'PLANTA' && (a.tipoContratacion === 'SEMIPLANTA' || c.horas > 0 || c.bono);
       const plazoReenvio = f?.estado === 'DEVUELTA' && f.devueltaEn ? sumarDias(new Date(f.devueltaEn).toISOString().slice(0, 10), 2) : null;
       let estado: EstadoCorte;
       if (row?.estado === 'VERIFICADO' || row?.estado === 'PAGADO') estado = row.estado;
@@ -201,7 +205,7 @@ export async function listarCortes(periodo: string, liq?: Liquidacion, advisorId
       out.push({
         liqId: row?._id || null, advisorId: a.advisorId, programa: a.programaLiq, corte: c.corte,
         estado, requiereFactura, plazo, plazoReenvio,
-        horas: c.horas, valor: c.valor, moneda: a.valor?.moneda || '',
+        horas: c.horas, valor: c.valor, moneda: a.valor?.moneda || '', bono: c.bono,
         horasOk: !!row?.horasOk, horasOkPor: row?.horasOkPor || null,
         verificadoPor: row?.verificadoPor || null, verificadoEn: row?.verificadoEn ? new Date(row.verificadoEn).toISOString() : null,
         pagadoPor: row?.pagadoPor || null, pagadoEn: row?.pagadoEn ? new Date(row.pagadoEn).toISOString() : null,
@@ -288,6 +292,37 @@ export async function marcarHorasOk(p: { advisorId: string; programa: 'LGS' | 'K
   await query(`UPDATE "LIQ_ADVISOR" SET "horasOk"=$2, "horasOkPor"=$3, "horasOkEn"=CASE WHEN $2 THEN NOW() END, "_updatedDate"=NOW() WHERE "_id"=$1`,
     [liq._id, p.ok, p.ok ? actor.email : null]);
   await log(liq, p.ok ? 'HORAS_OK' : 'HORAS_OK_RETIRADO', actor, { horas: c.horas });
+}
+
+// ── Bono ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Marca o quita el bono de `periodo` (se paga el mes siguiente). Se puede cambiar
+ * mientras el corte donde se paga (mes, o 1ra quincena en Colombia) no esté verificado.
+ */
+export async function marcarBono(p: { advisorId: string; periodo: string; dar: boolean }, actor: Actor) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p.periodo)) throw new ValidationError('Periodo inválido.');
+  const adv = await queryOne<any>(`SELECT "_id", "pais", "grupoPago", "programa" FROM "ADVISORS" WHERE "_id" = $1`, [p.advisorId]);
+  if (!adv) throw new NotFoundError('Advisor', p.advisorId);
+  const pais = grupoPagoDe(adv) as Pais | null;
+  if (!pais) throw new ValidationError('El advisor no tiene país de pago.');
+  const programa: 'LGS' | 'KIDS' = adv.programa === 'KIDS' ? 'KIDS' : 'LGS';
+  const pago = periodoConDelta(p.periodo, 1);
+  const cerrado = await queryOne<any>(
+    `SELECT 1 FROM "LIQ_ADVISOR" WHERE "advisorId"=$1 AND "programa"=$2 AND "periodo"=$3 AND "corte"=$4 AND "estado" IN ('VERIFICADO','PAGADO')`,
+    [p.advisorId, programa, pago, cortesDe(pais)[0]]);
+  if (cerrado) throw new ConflictError(`El pago de ${pago} ya está verificado: el bono no se puede cambiar.`);
+  const { monto, moneda } = BONO_ADVISOR[pais];
+  const hecho = p.dar
+    ? await queryOne<any>(
+        `INSERT INTO "BONOS_ADVISOR" ("_id","advisorId","periodo","monto","moneda","marcadoPor","marcadoPorNombre")
+         VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT ON CONSTRAINT "bonos_advisor_uq" DO NOTHING RETURNING "monto", "moneda"`,
+        [generateId('bon'), p.advisorId, p.periodo, monto, moneda, actor.email, actor.nombre || null])
+    : await queryOne<any>(`DELETE FROM "BONOS_ADVISOR" WHERE "advisorId"=$1 AND "periodo"=$2 RETURNING "monto", "moneda"`, [p.advisorId, p.periodo]);
+  if (!hecho) return;
+  const liq = await asegurarLiq(p.advisorId, programa, p.periodo, cortesDe(pais)[0]);
+  await log(liq, p.dar ? 'BONO' : 'BONO_RETIRADO', actor,
+    { motivo: `Bono ${Number(hecho.monto).toLocaleString('es-CO')} ${hecho.moneda}, se paga en ${pago}` });
 }
 
 // ── Facturas ─────────────────────────────────────────────────────────────────
@@ -434,7 +469,7 @@ export async function verificar(p: { advisorId: string; programa: 'LGS' | 'KIDS'
   if (c.valor === null) throw new ConflictError('Sin valor calculado: revise tarifas.');
   const liq = await asegurarLiq(p.advisorId, p.programa, p.periodo, p.corte);
   const snapshot = {
-    horas: c.horas, valor: c.valor, moneda: c.moneda, corte: p.corte, tipoContratacion: a.tipoContratacion, categoria: a.categoriaTarifa,
+    horas: c.horas, valor: c.valor, moneda: c.moneda, bono: c.bono ? a.bono.pagado?.monto ?? null : null, corte: p.corte, tipoContratacion: a.tipoContratacion, categoria: a.categoriaTarifa,
     porConcepto: p.corte === 'MES' ? a.porConcepto : a.porConceptoQ[p.corte === 'Q1' ? 'q1' : 'q2'],
     porTipo: a.porTipo, tarifas: a.valor?.tarifas, fijo: a.valor?.fijo, reparto: a.reparto, totalMes: a.total, valorMes: a.valor?.total,
     tipoCambio: L.tipoCambio,

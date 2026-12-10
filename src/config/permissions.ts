@@ -1633,6 +1633,13 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     description: 'Crear y editar la tabla de tarifas por país, programa, tipo, categoría y concepto (con vigencia)',
   },
   {
+    code: AdministracionPermission.BONO,
+    module: Module.ADMINISTRACION,
+    section: 'Gestión Advisors',
+    name: 'Casilla "Dar bono"',
+    description: 'Marcar o quitar el bono de un advisor en Detalle Advisors: se paga el mes siguiente (montos fijos por país). Pensado para ACADEMICO_JEFE',
+  },
+  {
     code: AdministracionPermission.FICHA_PAGO,
     module: Module.ADMINISTRACION,
     section: 'Gestión Advisors',

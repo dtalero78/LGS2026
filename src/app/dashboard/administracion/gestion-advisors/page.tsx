@@ -40,7 +40,7 @@ export default function GestionAdvisorsPage() {
     ajustar: hasPermission(AdministracionPermission.AJUSTAR), horasOk: hasPermission(AdministracionPermission.HORAS_OK),
     devolver: hasPermission(AdministracionPermission.FACTURA_DEVOLVER), verificar: hasPermission(AdministracionPermission.VERIFICAR),
     pagar: hasPermission(AdministracionPermission.REGISTRAR_PAGO), reabrir: (session?.user as any)?.role === 'SUPER_ADMIN',
-    verValores: hasPermission(AdministracionPermission.VER_COMPENSACION),
+    verValores: hasPermission(AdministracionPermission.VER_COMPENSACION), bono: hasPermission(AdministracionPermission.BONO),
   }
   const [cortes, setCortes] = useState<CorteInfo[]>([])
   const [bloqueoGrupo, setBloqueoGrupo] = useState(true)

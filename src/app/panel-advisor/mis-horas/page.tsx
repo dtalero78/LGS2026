@@ -15,11 +15,12 @@ import { ChevronLeftIcon, ChevronRightIcon, DocumentArrowUpIcon, EyeIcon, ClockI
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { api, handleApiError } from '@/hooks/use-api'
 import {
-  COLUMNAS_TIPO, ESTADO_CORTE, CORTE_LABEL, CONCEPTOS_AJUSTE, CONCEPTOS_FACTURA, MAX_FACTURAS_CORTE, fmtH, etiquetaPeriodo, corrPeriodo, type EstadoCorte, type Corte,
+  COLUMNAS_TIPO, ESTADO_CORTE, CORTE_LABEL, CONCEPTOS_AJUSTE, CONCEPTOS_FACTURA, MAX_FACTURAS_CORTE, fmtH, fmtMoneda, etiquetaPeriodo, corrPeriodo, type EstadoCorte, type Corte,
 } from '@/components/administracion/liquidacion-tipos'
 
 interface CorteAdv {
   programa: 'LGS' | 'KIDS'; corte: Corte; estado: EstadoCorte; requiereFactura: boolean; plazo: string; plazoReenvio: string | null; horas: number
+  bono: { monto: number | null; moneda: string } | null
   ajustes: { fecha: string; concepto: string; horas: number; motivo: string; alcance: string; semanaInicio: string | null }[]
   factura: null | { _id: string; nombre: string | null; estado: string; subidoEn: string; comentarioDevolucion: string | null }
   facturas: { _id: string; nombre: string | null; estado: string; subidoEn: string; concepto: string | null; comentarioDevolucion: string | null }[]
@@ -104,6 +105,12 @@ export default function MisHorasPage() {
             </button>
           ))}
         </div>
+
+        {!loading && d?.cortes.filter(c => c.bono?.monto).map(c => (
+          <div key={`bono-${c.programa}-${c.corte}`} className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            🎁 {c.corte === 'MES' ? 'Este mes tienes' : 'En la 1ra quincena de este mes tienes'} un bono de <b>{fmtMoneda(c.bono!.monto, c.bono!.moneda)} {c.bono!.moneda}</b>.{planta ? '' : ' Inclúyelo en tu factura.'}
+          </div>
+        ))}
 
         {loading ? <p className="p-10 text-center text-sm text-gray-400 italic">Cargando…</p>
           : error ? <p className="p-10 text-center text-sm text-red-600">{error}</p>

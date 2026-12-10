@@ -1,25 +1,38 @@
 'use client'
 
 /**
- * Gestión Advisors › Detalle Advisors: horas por semana (lunes–domingo) y total del
- * mes por tipo de evento, con subtotales por plataforma — equivalente a las hojas
- * DETAIL-CL / DETAIL-COL / DETAIL-ECU. Selectores tipo hoja (Todos · Chile ·
- * Colombia · Ecuador · Kids), buscador de advisor y CSV de lo visible.
- * Clic en un advisor → sus eventos del mes. Valores solo con VER_COMPENSACION.
+ * Gestión Advisors › Detalle Advisors: una fila por advisor con el total del mes por
+ * ítem, bono, valor (local y USD), estado y Horas OK; debajo, plegables, sus semanas
+ * (lunes–domingo). Subtotales por plataforma, selectores (Todos · Chile · Colombia ·
+ * Ecuador · Kids), filtro revisados / sin revisar, buscador y CSV de lo visible.
+ * Clic en el nombre → sus eventos del mes. Valores solo con VER_COMPENSACION.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import CorteGestion, { type PermisosCorte } from './CorteGestion'
-import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import CorteGestion, { accion, type PermisosCorte } from './CorteGestion'
+import { BONO_ADVISOR, periodoConDelta } from '@/lib/bono-advisor'
+import { ArrowDownTrayIcon, ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { exportToExcel } from '@/lib/export-excel'
 import { api, handleApiError } from '@/hooks/use-api'
 import {
-  type AdvisorLiq, type Liquidacion, type Pais, type CorteInfo, PAISES, COLUMNAS_TIPO, MONEDA, CORTE, TIPO_LABEL, ESTADO_CORTE, CORTE_LABEL, claveCorte,
-  fmtH, fmtMoneda, etiquetaPeriodo,
+  type AdvisorLiq, type Liquidacion, type Pais, type CorteInfo, type TipoClase, PAISES, MONEDA, CORTE, TIPO_LABEL, ESTADO_CORTE, CORTE_LABEL,
+  fmtH, fmtMoneda, enTresMonedas, etiquetaPeriodo,
 } from './liquidacion-tipos'
 
 type Hoja = 'Todos' | Pais | 'Kids'
+type Revision = '' | 'revisados' | 'sin'
+
+/** Columnas que suman al Total h (cada una agrupa uno o varios tipos de evento). */
+const GRUPOS: { l: string; ks: TipoClase[] }[] = [
+  { l: 'Sesiones', ks: ['sesiones', 'essential', 'otros'] }, { l: 'Jumps', ks: ['jumps'] }, { l: 'Clubes', ks: ['clubes', 'training'] },
+  { l: 'Welcome', ks: ['welcome'] }, { l: 'Exam. Intern.', ks: ['examen'] }, { l: 'Admin.', ks: ['administrativas'] },
+  { l: 'Kids', ks: ['kids'] }, { l: 'Ajustes', ks: ['ajustes'] },
+]
+const sumaTipos = (p: Record<TipoClase, number>, ks: TipoClase[]) => ks.reduce((t, k) => t + (p[k] || 0), 0)
+const claveFila = (a: AdvisorLiq) => `${a.advisorId}|${a.programaLiq}`
+/** El bono es uno por advisor: va en su fila LGS (quien es solo Kids, en la de Kids). */
+const llevaBono = (a: AdvisorLiq) => a.programaLiq === 'LGS' || a.programa === 'KIDS'
 const TIPO_CLS: Record<string, string> = {
   POR_HORAS: 'bg-sky-100 text-sky-800', SEMIPLANTA: 'bg-violet-100 text-violet-800', PLANTA: 'bg-emerald-100 text-emerald-800',
 }
@@ -40,9 +53,14 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
   const [hoja, setHoja] = useState<Hoja>('Todos')
   const [buscar, setBuscar] = useState('')
   const [tipo, setTipo] = useState('')
-  const [verSemanas, setVerSemanas] = useState(true)
+  const [revision, setRevision] = useState<Revision>('')
+  const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
+  const [guardando, setGuardando] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<AdvisorLiq | null>(null)
   const [cargandoDet, setCargandoDet] = useState(false)
+
+  /** Revisado = todos sus cortes con Horas OK (en Colombia, las dos quincenas). */
+  const revisado = (a: AdvisorLiq) => { const cs = cortesDe(a); return cs.length > 0 && cs.every(c => c.horasOk) }
 
   // Hojas de país = advisors LGS de ese país; hoja Kids = guías (todas las plataformas);
   // Todos = las secciones LGS por país + las de Kids.
@@ -52,13 +70,29 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
     return liq.advisors.filter(a =>
       (hoja === 'Todos' || (hoja === 'Kids' ? a.programaLiq === 'KIDS' : a.programaLiq === 'LGS' && a.pais === hoja)) &&
       (!tipo || a.tipoContratacion === tipo) &&
+      (!revision || revisado(a) === (revision === 'revisados')) &&
       (!q || a.nombre.toLowerCase().includes(q)))
-  }, [liq, hoja, buscar, tipo])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liq, cortes, hoja, buscar, tipo, revision])
 
   const verValores = !!liq?.verValores
   const semanas = liq?.semanas || []
-  // Columnas de tipo con datos (para no ensanchar con columnas vacías)
-  const tiposConDatos = COLUMNAS_TIPO.filter(c => visibles.some(a => a.porTipo[c.k] > 0))
+  const grupos = GRUPOS.filter(g => g.l !== 'Ajustes' || !!liq?.advisors.some(a => a.porTipo.ajustes !== 0))
+  const todasAbiertas = visibles.length > 0 && visibles.every(a => abiertas.has(claveFila(a)))
+  const alternarTodas = () => setAbiertas(todasAbiertas ? new Set() : new Set(visibles.map(claveFila)))
+  const alternar = (k: string) => setAbiertas(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
+
+  const usdDe = (a: AdvisorLiq) => (a.valor && liq ? enTresMonedas(a.valor.total, a.valor.moneda, liq.tipoCambio).USD : null)
+  const mesPagoBono = liq ? etiquetaPeriodo(periodoConDelta(liq.periodo, 1)) : ''
+
+  const guardar = async (clave: string, body: Record<string, any>, ok: string) => {
+    setGuardando(clave)
+    try { await accion({ periodo: liq!.periodo, ...body }); toast.success(ok); onCambio() }
+    catch (e: any) { toast.error(e?.message || 'No se pudo guardar') }
+    finally { setGuardando(null) }
+  }
+  // Las casillas quedan bloqueadas hasta que llega la liquidación recalculada.
+  const ocupado = !!guardando || loading
 
   const abrir = async (a: AdvisorLiq) => {
     setDetalle(a); setCargandoDet(true); setPestana('corte')
@@ -81,32 +115,36 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
 
   const exportar = () => {
     if (!liq) return
-    exportToExcel(visibles, [
-      { header: 'Programa', accessor: a => a.programaLiq },
-      { header: 'País', accessor: a => a.pais },
-      { header: 'Advisor', accessor: a => a.nombre },
-      { header: 'Tipo', accessor: a => TIPO_LABEL[a.tipoContratacion] || a.tipoContratacion },
-      { header: 'Categoría', accessor: a => a.categoriaTarifa },
-      ...semanas.map(s => ({ header: `Semana ${s.n} (${s.inicio.slice(8)}-${s.fin.slice(8)})`, accessor: (a: AdvisorLiq) => a.semanas[s.n - 1]?.total || 0 })),
-      { header: '1ra quincena', accessor: a => a.quincenas.q1 },
-      { header: '2da quincena', accessor: a => a.quincenas.q2 },
-      ...COLUMNAS_TIPO.map(c => ({ header: c.l, accessor: (a: AdvisorLiq) => a.porTipo[c.k] })),
-      { header: 'Sin asistentes (eventos)', accessor: a => a.sinAsistentes },
-      { header: 'Horas normal', accessor: a => a.porConcepto.NORMAL },
-      { header: 'Horas festivo', accessor: a => a.porConcepto.FESTIVO },
-      { header: 'Horas exam. intern.', accessor: a => a.porConcepto.EXAM_INTERN },
-      { header: 'Total horas', accessor: a => a.total },
-      { header: 'Horas Chile', accessor: a => a.reparto.Chile },
-      { header: 'Horas Colombia', accessor: a => a.reparto.Colombia },
-      { header: 'Horas Ecuador', accessor: a => a.reparto.Ecuador },
+    type Linea = { a: AdvisorLiq; sem: number | null }
+    const lineas: Linea[] = visibles.flatMap(a => [
+      { a, sem: null } as Linea,
+      ...(abiertas.has(claveFila(a)) ? semanas.map(s => ({ a, sem: s.n })) : []),
+    ])
+    const w = (l: Linea) => (l.sem ? l.a.semanas[l.sem - 1] : null)
+    const delMes = <T,>(f: (a: AdvisorLiq) => T) => (l: Linea) => (l.sem ? '' : f(l.a))
+    exportToExcel(lineas, [
+      { header: 'Programa', accessor: l => l.a.programaLiq },
+      { header: 'País', accessor: l => l.a.pais },
+      { header: 'Advisor', accessor: l => l.a.nombre },
+      { header: 'Tipo', accessor: l => TIPO_LABEL[l.a.tipoContratacion] || l.a.tipoContratacion },
+      { header: 'Categoría', accessor: l => l.a.categoriaTarifa },
+      { header: 'Semana', accessor: l => (l.sem ? `Semana ${l.sem}` : 'Mes') },
+      ...grupos.map(g => ({ header: g.l, accessor: (l: Linea) => sumaTipos((w(l) || l.a).porTipo, g.ks) })),
+      { header: 'Total horas', accessor: l => (w(l) || l.a).total },
+      { header: 'Sin asistentes (clases)', accessor: l => (w(l) || l.a).sinAsistentes },
+      { header: 'Festivos (horas)', accessor: l => (l.sem ? w(l)!.festivos : l.a.porConcepto.FESTIVO) },
+      { header: 'Canceladas', accessor: l => (l.sem ? w(l)!.canceladas : l.a.noPagadas.canceladas) },
+      { header: 'Suspendidas', accessor: l => (l.sem ? w(l)!.suspendidas : l.a.noPagadas.suspendidas) },
       ...(verValores ? [
-        { header: 'Moneda', accessor: (a: AdvisorLiq) => a.valor?.moneda },
-        { header: 'Valor total', accessor: (a: AdvisorLiq) => a.valor?.total },
+        { header: 'Bono de este mes', accessor: delMes(a => a.bono.pagado?.monto || '') },
+        { header: 'Moneda', accessor: delMes(a => a.valor?.moneda || '') },
+        { header: 'Valor local', accessor: delMes(a => (a.valor && a.valor.moneda !== 'USD' ? a.valor.total : '')) },
+        { header: 'Valor USD', accessor: delMes(a => { const u = usdDe(a); return u === null ? '' : Math.round(u * 100) / 100 }) },
       ] : []),
-      { header: 'Canceladas', accessor: a => a.noPagadas.canceladas },
-      { header: 'Suspendidas', accessor: a => a.noPagadas.suspendidas },
-      { header: 'No asistió', accessor: a => a.noPagadas.noAsistio },
-    ], `detalle-advisors-${liq.periodo}${hoja === 'Todos' ? '' : '-' + hoja.toLowerCase()}${tipo ? '-' + tipo.toLowerCase() : ''}`)
+      { header: `Bono marcado (se paga en ${mesPagoBono})`, accessor: delMes(a => (a.bono.marcado ? 'Sí' : '')) },
+      { header: 'Estado', accessor: delMes(a => cortesDe(a).map(c => (cortesDe(a).length > 1 ? `${CORTE_LABEL[c.corte]}: ` : '') + ESTADO_CORTE[c.estado].l).join(' / ')) },
+      { header: 'Horas OK', accessor: delMes(a => cortesDe(a).map(c => (cortesDe(a).length > 1 ? `${CORTE_LABEL[c.corte]}: ` : '') + (c.horasOk ? 'Sí' : 'No')).join(' / ')) },
+    ], `detalle-advisors-${liq.periodo}${hoja === 'Todos' ? '' : '-' + hoja.toLowerCase()}${tipo ? '-' + tipo.toLowerCase() : ''}${revision ? '-' + revision : ''}`)
   }
 
   const secciones: { programa: 'LGS' | 'KIDS'; pais: Pais }[] = [
@@ -114,56 +152,140 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
     ...(hoja === 'Todos' || hoja === 'Kids' ? PAISES.map(p => ({ programa: 'KIDS' as const, pais: p })) : []),
   ]
 
-  const fila = (a: AdvisorLiq) => (
-    <tr key={`${a.advisorId}|${a.programaLiq}`} onClick={() => abrir(a)} className="border-b border-gray-100 hover:bg-sky-50/60 cursor-pointer">
-      <td className="sticky left-0 bg-white px-3 py-1.5 min-w-[220px]">
-        <div className={`font-medium ${a.activo ? 'text-gray-900' : 'text-red-700'}`}>{a.nombre}</div>
-        <div className="flex gap-1 mt-0.5">
-          <span className={`px-1.5 rounded text-[10px] font-semibold ${TIPO_CLS[a.tipoContratacion] || ''}`}>{TIPO_LABEL[a.tipoContratacion]}</span>
-          {a.categoriaTarifa !== 'ESTANDAR' && <span className="px-1.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">{a.categoriaTarifa}</span>}
-        </div>
-      </td>
-      {verSemanas && semanas.map(s => <td key={s.n} className="text-right tabular-nums px-2 text-gray-700">{fmtH(a.semanas[s.n - 1]?.total || 0)}</td>)}
-      {a.pais === 'Colombia' && <><td className="text-right tabular-nums px-2 bg-sky-50/50">{fmtH(a.quincenas.q1)}</td><td className="text-right tabular-nums px-2 bg-sky-50/50">{fmtH(a.quincenas.q2)}</td></>}
-      {tiposConDatos.map(c => <td key={c.k} className="text-right tabular-nums px-2 text-gray-600">{fmtH(a.porTipo[c.k])}</td>)}
-      <td className="text-right tabular-nums px-2 text-orange-600" title="Eventos conducidos sin asistentes (½ h para por horas)">{a.sinAsistentes || '—'}</td>
-      <td className="text-right tabular-nums px-2 text-rose-600">{fmtH(a.porConcepto.FESTIVO)}</td>
-      <td className="text-right tabular-nums px-2 font-bold text-gray-900 bg-gray-50">{fmtH(a.total)}</td>
-      {verValores && (
-        <td className="text-right tabular-nums px-3 font-semibold text-sky-900 whitespace-nowrap">
-          {a.valor ? fmtMoneda(a.valor.total, a.valor.moneda) : '—'}
-          {a.valor?.faltanTarifas.length ? <div className="text-[10px] text-red-600 font-normal">falta tarifa {a.valor.faltanTarifas.join(', ')}</div> : null}
-          {a.tipoContratacion !== 'POR_HORAS' && a.valor && !a.valor.fijo ? <div className="text-[10px] text-amber-600 font-normal">sin valor fijo</div> : null}
-        </td>
-      )}
-      <td className="px-3 whitespace-nowrap">
-        <div className="flex flex-col gap-0.5">
-          {cortesDe(a).map(c => (
-            <span key={c.corte} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${ESTADO_CORTE[c.estado].cls}`}
-              title={c.factura?.inconsistencias.length ? c.factura.inconsistencias.join(' · ') : undefined}>
-              {cortesDe(a).length > 1 && <span className="opacity-70">{CORTE_LABEL[c.corte]}</span>}
-              {ESTADO_CORTE[c.estado].l}{c.horasOk ? ' · ✓h' : ''}{c.factura?.inconsistencias.length ? ' ⚠' : ''}
-            </span>
-          ))}
-        </div>
-      </td>
-    </tr>
-  )
+  const num = 'text-right tabular-nums px-2'
+
+  const fila = (a: AdvisorLiq) => {
+    const k = claveFila(a)
+    const abierta = abiertas.has(k)
+    const usd = usdDe(a)
+    const cs = cortesDe(a)
+    return (
+      <Fragment key={k}>
+        <tr className="border-b border-gray-100 hover:bg-sky-50/60">
+          <td className="sticky left-0 bg-white px-2 py-1.5 min-w-[230px]">
+            <div className="flex items-start gap-1">
+              <button type="button" onClick={() => alternar(k)} title={abierta ? 'Ocultar semanas' : 'Ver semanas'} className="mt-0.5 text-gray-400 hover:text-sky-700">
+                {abierta ? <ChevronDownIcon className="h-4 w-4" /> : <ChevronRightIcon className="h-4 w-4" />}
+              </button>
+              <div>
+                <button type="button" onClick={() => abrir(a)} title="Ver eventos, corte y factura"
+                  className={`text-left font-medium hover:underline ${a.activo ? 'text-gray-900' : 'text-red-700'}`}>{a.nombre}</button>
+                <div className="flex gap-1 mt-0.5">
+                  <span className={`px-1.5 rounded text-[10px] font-semibold ${TIPO_CLS[a.tipoContratacion] || ''}`}>{TIPO_LABEL[a.tipoContratacion]}</span>
+                  {a.categoriaTarifa !== 'ESTANDAR' && <span className="px-1.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">{a.categoriaTarifa}</span>}
+                </div>
+              </div>
+            </div>
+          </td>
+          {grupos.map(g => <td key={g.l} className={`${num} text-gray-700`}>{fmtH(sumaTipos(a.porTipo, g.ks))}</td>)}
+          <td className={`${num} font-bold text-gray-900 bg-gray-50`}>{fmtH(a.total)}</td>
+          <td className={`${num} text-orange-600`}>{a.sinAsistentes || '—'}</td>
+          <td className={`${num} text-rose-600`}>{fmtH(a.porConcepto.FESTIVO)}</td>
+          <td className={`${num} text-gray-500`}>{a.noPagadas.canceladas || '—'}</td>
+          <td className={`${num} text-gray-500`}>{a.noPagadas.suspendidas || '—'}</td>
+          <td className="px-2 text-center whitespace-nowrap">
+            {!llevaBono(a) ? <span className="text-gray-300">—</span> : (
+              <>
+                {a.bono.pagado && (
+                  <div className="text-xs font-semibold text-amber-700" title={`Marcado en ${etiquetaPeriodo(a.bono.pagado.periodoMarcado)} por ${a.bono.pagado.marcadoPor || '—'}`}>
+                    🎁 {a.bono.pagado.monto ? fmtMoneda(a.bono.pagado.monto, a.bono.pagado.moneda) : 'Bono'}
+                  </div>
+                )}
+                {permisos.bono ? (
+                  <label className="inline-flex items-center gap-1 text-[10px] text-gray-500 cursor-pointer"
+                    title={`Bono de ${fmtMoneda(BONO_ADVISOR[a.pais].monto, BONO_ADVISOR[a.pais].moneda)} ${BONO_ADVISOR[a.pais].moneda}, se paga en ${mesPagoBono}`}>
+                    <input type="checkbox" checked={!!a.bono.marcado} disabled={ocupado} className="h-3.5 w-3.5 rounded border-gray-300 text-amber-600"
+                      onChange={e => guardar(k, { accion: 'BONO', advisorId: a.advisorId, dar: e.target.checked }, e.target.checked ? `Bono marcado: se paga en ${mesPagoBono}` : 'Bono retirado')} />
+                    Dar bono
+                  </label>
+                ) : a.bono.marcado ? <div className="text-[10px] text-amber-700">marcado para {mesPagoBono}</div>
+                  : !a.bono.pagado && <span className="text-gray-300">—</span>}
+              </>
+            )}
+          </td>
+          {verValores && (
+            <>
+              <td className="text-right tabular-nums px-2 font-semibold text-sky-900 whitespace-nowrap">
+                {a.valor && a.valor.moneda !== 'USD' ? fmtMoneda(a.valor.total, a.valor.moneda) : '—'}
+                {a.valor?.faltanTarifas.length ? <div className="text-[10px] text-red-600 font-normal">falta tarifa {a.valor.faltanTarifas.join(', ')}</div> : null}
+                {a.tipoContratacion !== 'POR_HORAS' && a.valor && !a.valor.fijo ? <div className="text-[10px] text-amber-600 font-normal">sin valor fijo</div> : null}
+              </td>
+              <td className="text-right tabular-nums px-2 text-sky-900 whitespace-nowrap">{fmtMoneda(usd, 'USD')}</td>
+            </>
+          )}
+          <td className="px-2 whitespace-nowrap">
+            <div className="flex flex-col gap-0.5 items-start">
+              {cs.map(c => (
+                <span key={c.corte} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${ESTADO_CORTE[c.estado].cls}`}
+                  title={c.factura?.inconsistencias.length ? c.factura.inconsistencias.join(' · ') : undefined}>
+                  {cs.length > 1 && <span className="opacity-70">{CORTE_LABEL[c.corte]}</span>}
+                  {ESTADO_CORTE[c.estado].l}{c.factura?.inconsistencias.length ? ' ⚠' : ''}
+                </span>
+              ))}
+            </div>
+          </td>
+          <td className="px-2 whitespace-nowrap">
+            <div className="flex flex-col gap-0.5 items-start">
+              {cs.map(c => {
+                const cerrado = c.estado === 'VERIFICADO' || c.estado === 'PAGADO'
+                return (
+                  <label key={c.corte} className={`inline-flex items-center gap-1 text-[10px] ${c.horasOk ? 'text-emerald-700 font-semibold' : 'text-gray-500'}`}
+                    title={`${fmtH(c.horas)} h${c.horasOk ? ` · revisó ${c.horasOkPor}` : ''}${cerrado ? ' · corte ya verificado' : ''}`}>
+                    <input type="checkbox" checked={c.horasOk} disabled={!permisos.horasOk || cerrado || ocupado}
+                      aria-label={`Horas OK ${a.nombre} ${CORTE_LABEL[c.corte]}`} className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600 disabled:opacity-60"
+                      onChange={e => guardar(k, { accion: 'HORAS_OK', advisorId: a.advisorId, programa: a.programaLiq, corte: c.corte, ok: e.target.checked }, e.target.checked ? 'Horas marcadas OK' : 'Revisión retirada')} />
+                    {cs.length > 1 ? CORTE_LABEL[c.corte] : 'OK'}
+                  </label>
+                )
+              })}
+            </div>
+          </td>
+        </tr>
+        {abierta && semanas.map(s => {
+          const w = a.semanas[s.n - 1]
+          if (!w) return null
+          return (
+            <tr key={s.n} className="border-b border-gray-100 bg-slate-50 text-xs text-gray-600">
+              <td className="sticky left-0 bg-slate-50 pl-9 pr-2 py-1 whitespace-nowrap">Sem {s.n} <span className="text-gray-400">{s.inicio.slice(8)}–{s.fin.slice(8)}</span></td>
+              {grupos.map(g => <td key={g.l} className={num}>{fmtH(sumaTipos(w.porTipo, g.ks))}</td>)}
+              <td className={`${num} font-semibold text-gray-800 bg-gray-100`}>{fmtH(w.total)}</td>
+              <td className={num}>{w.sinAsistentes || '—'}</td>
+              <td className={num}>{fmtH(w.festivos)}</td>
+              <td className={num}>{w.canceladas || '—'}</td>
+              <td className={num}>{w.suspendidas || '—'}</td>
+              <td colSpan={verValores ? 5 : 3} />
+            </tr>
+          )
+        })}
+      </Fragment>
+    )
+  }
 
   const subtotal = (lista: AdvisorLiq[], etiqueta: string, pais: Pais | null, cls: string) => {
     const s = (f: (a: AdvisorLiq) => number) => lista.reduce((t, a) => t + f(a), 0)
     const moneda = pais ? MONEDA[pais] : null
+    const celda = `${num} font-semibold`
+    const bonos = s(a => a.bono.pagado?.monto || 0)
+    const cs = lista.flatMap(cortesDe).filter(c => c.estado !== 'SIN_HORAS')
+    const verificados = cs.filter(c => c.estado === 'VERIFICADO' || c.estado === 'PAGADO').length
     return (
       <tr className={cls}>
         <td className="sticky left-0 px-3 py-1.5 font-semibold bg-inherit">{etiqueta} <span className="font-normal text-gray-500">· {lista.length} advisors</span></td>
-        {verSemanas && semanas.map(w => <td key={w.n} className="text-right tabular-nums px-2 font-semibold">{fmtH(s(a => a.semanas[w.n - 1]?.total || 0))}</td>)}
-        {pais === 'Colombia' && <><td className="text-right tabular-nums px-2 font-semibold">{fmtH(s(a => a.quincenas.q1))}</td><td className="text-right tabular-nums px-2 font-semibold">{fmtH(s(a => a.quincenas.q2))}</td></>}
-        {tiposConDatos.map(c => <td key={c.k} className="text-right tabular-nums px-2 font-semibold">{fmtH(s(a => a.porTipo[c.k]))}</td>)}
-        <td className="text-right tabular-nums px-2 font-semibold">{s(a => a.sinAsistentes) || '—'}</td>
-        <td className="text-right tabular-nums px-2 font-semibold">{fmtH(s(a => a.porConcepto.FESTIVO))}</td>
-        <td className="text-right tabular-nums px-2 font-bold">{fmtH(s(a => a.total))}</td>
-        {verValores && <td className="text-right tabular-nums px-3 font-bold whitespace-nowrap">{moneda ? fmtMoneda(s(a => a.valor?.total || 0), moneda) : '—'}</td>}
-        <td className="px-3 text-[11px] whitespace-nowrap">{(() => { const cs = lista.flatMap(cortesDe).filter(c => c.estado !== 'SIN_HORAS'); const v = cs.filter(c => c.estado === 'VERIFICADO' || c.estado === 'PAGADO').length; return cs.length ? `${v}/${cs.length} verificados` : '' })()}</td>
+        {grupos.map(g => <td key={g.l} className={celda}>{fmtH(s(a => sumaTipos(a.porTipo, g.ks)))}</td>)}
+        <td className={`${num} font-bold`}>{fmtH(s(a => a.total))}</td>
+        <td className={celda}>{s(a => a.sinAsistentes) || '—'}</td>
+        <td className={celda}>{fmtH(s(a => a.porConcepto.FESTIVO))}</td>
+        <td className={celda}>{s(a => a.noPagadas.canceladas) || '—'}</td>
+        <td className={celda}>{s(a => a.noPagadas.suspendidas) || '—'}</td>
+        <td className="px-2 text-center font-semibold whitespace-nowrap">{moneda && bonos ? fmtMoneda(bonos, moneda) : '—'}</td>
+        {verValores && (
+          <>
+            <td className="text-right tabular-nums px-2 font-bold whitespace-nowrap">{moneda && moneda !== 'USD' ? fmtMoneda(s(a => a.valor?.total || 0), moneda) : '—'}</td>
+            <td className="text-right tabular-nums px-2 font-bold whitespace-nowrap">{fmtMoneda(s(a => usdDe(a) || 0), 'USD')}</td>
+          </>
+        )}
+        <td className="px-2 text-[11px] whitespace-nowrap">{cs.length ? `${verificados}/${cs.length} verificados` : ''}</td>
+        <td className="px-2 text-[11px] whitespace-nowrap">{lista.filter(revisado).length}/{lista.length} revisados</td>
       </tr>
     )
   }
@@ -171,14 +293,21 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
   const encabezado = (pais: Pais) => (
     <tr className="text-[11px] uppercase tracking-wide text-gray-500 bg-gray-50 border-b">
       <th className="sticky left-0 bg-gray-50 px-3 py-2 text-left">Advisor</th>
-      {verSemanas && semanas.map(s => <th key={s.n} className="px-2 text-right font-semibold" title={`${s.inicio} a ${s.fin}`}>Sem {s.n}<div className="normal-case font-normal text-[10px]">{s.inicio.slice(8)}–{s.fin.slice(8)}</div></th>)}
-      {pais === 'Colombia' && <><th className="px-2 text-right bg-sky-50">1ra Q</th><th className="px-2 text-right bg-sky-50">2da Q</th></>}
-      {tiposConDatos.map(c => <th key={c.k} className="px-2 text-right font-semibold">{c.l}</th>)}
-      <th className="px-2 text-right text-orange-600" title="Eventos sin asistentes">Sin asist.</th>
-      <th className="px-2 text-right text-rose-600">Festivo h</th>
+      {grupos.map(g => <th key={g.l} className="px-2 text-right font-semibold">{g.l}</th>)}
       <th className="px-2 text-right text-gray-800 bg-gray-100">Total h</th>
-      {verValores && <th className="px-3 text-right text-sky-900">Valor ({MONEDA[pais]})</th>}
-      <th className="px-3 text-left">Estado</th>
+      <th className="px-2 text-right text-orange-600" title="Clases conducidas sin asistentes (½ h para por horas)">Sin asist.</th>
+      <th className="px-2 text-right text-rose-600" title="Horas en festivo (ya incluidas en el total)">Festivos</th>
+      <th className="px-2 text-right" title="No se pagan">Cancel.</th>
+      <th className="px-2 text-right" title="No se pagan">Suspend.</th>
+      <th className="px-2 text-center text-amber-700">Bono</th>
+      {verValores && (
+        <>
+          <th className="px-2 text-right text-sky-900">Valor {MONEDA[pais] === 'USD' ? 'local' : MONEDA[pais]}</th>
+          <th className="px-2 text-right text-sky-900">Valor USD</th>
+        </>
+      )}
+      <th className="px-2 text-left">Estado</th>
+      <th className="px-2 text-left">Horas OK</th>
     </tr>
   )
 
@@ -196,9 +325,16 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
           <option value="">Todos los tipos</option>
           {Object.entries(TIPO_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
-        <label className="ml-1 inline-flex items-center gap-1.5 text-xs text-gray-600">
-          <input type="checkbox" checked={verSemanas} onChange={e => setVerSemanas(e.target.checked)} className="h-3.5 w-3.5 rounded border-gray-300" /> Semanas
-        </label>
+        <select value={revision} onChange={e => setRevision(e.target.value as Revision)} aria-label="Revisión de horas"
+          className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs">
+          <option value="">Revisados y sin revisar</option>
+          <option value="revisados">Revisados (Horas OK)</option>
+          <option value="sin">Sin revisar</option>
+        </select>
+        <button type="button" onClick={alternarTodas} disabled={!visibles.length}
+          className="px-2.5 py-1 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40">
+          {todasAbiertas ? 'Colapsar todas' : 'Mostrar semanas'}
+        </button>
         <div className="relative ml-auto">
           <MagnifyingGlassIcon className="h-4 w-4 absolute left-2 top-2 text-gray-400" />
           <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar advisor…" className="pl-7 pr-2 py-1.5 text-sm rounded-md border border-gray-300 w-56" />
