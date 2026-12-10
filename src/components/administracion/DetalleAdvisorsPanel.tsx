@@ -358,7 +358,7 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
       {loading && !liq ? (
         <p className="p-10 text-center text-sm text-gray-400 italic">Calculando horas…</p>
       ) : !liq || !secciones.length ? null : (
-        <div className="overflow-auto max-h-[70vh] rounded-lg border border-gray-200 bg-white">
+        <div className="overflow-auto max-h-[calc(100vh-14rem)] rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-sm">
             {secciones.map(({ programa, pais }) => {
               const lista = visibles.filter(a => a.programaLiq === programa && a.pais === pais)

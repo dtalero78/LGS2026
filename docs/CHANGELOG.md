@@ -14,6 +14,7 @@ Las entradas sin commit (`local`) son cambios documentados antes de commitear.
 
 | Commit | Description |
 |---|---|
+| (pendiente) | **Detalle Advisors a pantalla completa** (como el Libro de Producción): sin menú lateral ni buscador, con botón «Volver» al Dashboard. |
 | (pendiente) | **Gestión Advisors › Detalle Advisors rediseñado + Bono**: una columna por ítem (Sesiones, Jumps, Clubes, Welcome, Exam. Intern., Admin., Kids, Ajustes), total, sin asistentes, festivos, canceladas, suspendidas, bono, valor local y USD, estado y casilla Horas OK en la fila; semanas plegables bajo cada advisor; filtro revisados / sin revisar. **Bono**: se marca en un mes y se paga el siguiente ($40.000 CLP, $100.000 COP, US$30; Colombia en la 1ra quincena), suma al valor y a la factura esperada, no a las horas; permiso `ADMINISTRACION.GESTION_ADVISORS.BONO`; aviso en Mis horas y facturas. Tabla `BONOS_ADVISOR` (`scripts/create-bonos-advisor.js`, correr `--apply` antes de desplegar). |
 | local | **«Ver liquidación» en Control de Horas** (2026-12-10): quien tiene `ADMINISTRACION.GESTION_ADVISORS.VER` ve el botón al consultar a otro advisor; abre Gestión Advisors › Detalle Advisors con ese advisor y ese mes (`?advisor=&periodo=`). |
 | local | **«Mis horas y facturas» pasa a Control de Horas** (2026-12-10): el botón sale del encabezado del Panel Advisor y queda en el de Académico › Advisors › Control Horas, solo en el control propio. |

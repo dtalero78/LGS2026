@@ -12,7 +12,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ChartPieIcon, TableCellsIcon, UserGroupIcon, CurrencyDollarIcon, ChevronLeftIcon, ChevronRightIcon, ArrowPathIcon } from '@heroicons/react/24/outline'
+import { useRouter } from 'next/navigation'
+import { ChartPieIcon, TableCellsIcon, UserGroupIcon, CurrencyDollarIcon, ChevronLeftIcon, ChevronRightIcon, ArrowPathIcon, ArrowUturnLeftIcon } from '@heroicons/react/24/outline'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { PermissionGuard } from '@/components/permissions'
 import { AdministracionPermission } from '@/types/permissions'
@@ -78,6 +79,17 @@ export default function GestionAdvisorsPage() {
   const usaLiq = tab === 'consolidado' || tab === 'detalle'
   useEffect(() => { if (usaLiq && liq?.periodo !== periodo) cargar() }, [usaLiq, periodo, liq?.periodo, cargar])
 
+  // Detalle Advisors se muestra como hoja a pantalla completa (igual que el Libro de
+  // Producción): sin menú lateral ni buscador, con «Volver» al Dashboard.
+  const router = useRouter()
+  const completa = tab === 'detalle'
+  useEffect(() => {
+    if (!completa) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [completa])
+
   const tabs: [Tab, string, any][] = [
     ['consolidado', 'Consolidado', ChartPieIcon],
     ['detalle', 'Detalle Advisors', TableCellsIcon],
@@ -88,7 +100,7 @@ export default function GestionAdvisorsPage() {
   return (
     <DashboardLayout>
       <PermissionGuard permission={AdministracionPermission.GESTION_ADVISORS_VER} showDefaultMessage>
-        <div className="space-y-4">
+        <div className={completa ? 'fixed inset-0 z-[60] bg-gray-50 overflow-auto p-4 space-y-3' : 'space-y-4'}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Gestión Advisors</h1>
@@ -117,6 +129,12 @@ export default function GestionAdvisorsPage() {
                   <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>
                 <span className="ml-2 text-sm font-semibold text-gray-700">{etiquetaPeriodo(periodo)}</span>
+                {completa && (
+                  <button type="button" onClick={() => router.push('/')}
+                    className="ml-4 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                    <ArrowUturnLeftIcon className="h-4 w-4" /> Volver
+                  </button>
+                )}
               </div>
             )}
           </div>
