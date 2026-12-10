@@ -495,6 +495,14 @@ function ControlHorasContent() {
             </>
           )}
         </div>
+
+        {/* Mis horas y facturas: solo en el control PROPIO (el del correo de la sesión). */}
+        {!!myEmail && (currentAdvisor?.email || '').toLowerCase() === myEmail.toLowerCase() && (
+          <a href="/panel-advisor/mis-horas"
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-sky-700 rounded-md hover:bg-sky-800">
+            Mis horas y facturas
+          </a>
+        )}
       </div>
 
       {/* Toolbar */}
