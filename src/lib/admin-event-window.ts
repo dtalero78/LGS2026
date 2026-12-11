@@ -34,7 +34,7 @@
 /** Margen post-fin: cuánto tiempo después del fin nominal queda abierta la ventana. */
 export const ADMIN_REGISTER_GRACE_MIN = 90;
 
-const BYPASS_ROLES = new Set(['COORDINADOR_ACADEMICO', 'SUPER_ADMIN', 'ADMIN']);
+const BYPASS_ROLES = new Set(['COORDINADOR_ACADEMICO', 'COORDINADOR_ACADEMICO_SENIOR', 'SUPER_ADMIN', 'ADMIN']);
 
 export interface AdminEventWindowState {
   isCoordinator: boolean;

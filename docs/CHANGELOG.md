@@ -14,6 +14,7 @@ Las entradas sin commit (`local`) son cambios documentados antes de commitear.
 
 | Commit | Description |
 |---|---|
+| (pendiente) | **Rol COORDINADOR_ACADEMICO_SENIOR**: copia de COORDINADOR_ACADEMICO (151 permisos, [create-rol-coordinador-academico-senior.js](scripts/create-rol-coordinador-academico-senior.js), aplicado) y agregado a sus comprobaciones por nombre: bypass de ventanas de registro de sesión y eventos administrativos, cierre de sesión, inscripción sin límite de cupo y edición de comentarios para el estudiante. |
 | (pendiente) | **Gestión Advisors: permisos por pestaña, lector y editor.** Consolidado (`CONSOLIDADO_VER`/`CONSOLIDADO_EDITAR`), Detalle (`DETALLE_VER`/`DETALLE_EDITAR`), Advisors (`ADVISORS_VER`/`FICHA_PAGO`) y Tarifas (`TARIFAS_VER`/`TARIFAS`). Cada pestaña solo aparece con su permiso; los EDITAR equivalen a las acciones sueltas (ajustar/Horas OK/bono; devolver/verificar/pagar/tipo de cambio) y el servidor acepta cualquiera de los dos. [add-permisos-pestanas-gestion-advisors.js](scripts/add-permisos-pestanas-gestion-advisors.js) (aplicado) agregó los LECTOR a los roles que ya entraban. |
 | (pendiente) | **Gestión Advisors › Advisors**: filtros por **Tipo** (Por horas / Semiplanta / Planta) y **Categoría** de tarifa (las que tengan los advisors cargados), con el conteo de advisors visibles. |
 | (pendiente) | **Detalle Advisors a pantalla completa** (como el Libro de Producción): sin menú lateral ni buscador, con botón «Volver» al Dashboard. |

@@ -23,7 +23,7 @@ import {
   getAdminEventHoursAggregate,
 } from '@/services/admin-events.service';
 
-const BYPASS_ROLES = new Set(['COORDINADOR_ACADEMICO', 'SUPER_ADMIN', 'ADMIN']);
+const BYPASS_ROLES = new Set(['COORDINADOR_ACADEMICO', 'COORDINADOR_ACADEMICO_SENIOR', 'SUPER_ADMIN', 'ADMIN']);
 
 export const GET = handlerWithAuth(async (request, { params }, session) => {
   const advisorId = params.id;

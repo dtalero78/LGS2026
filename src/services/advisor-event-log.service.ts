@@ -265,7 +265,7 @@ export async function updateAdvisorNotes(
   const advisorId = await resolveAdvisorIdByEmail(sessionEmail);
 
   const roleUpper = String(patch.sessionRole || '').toUpperCase();
-  const isCoordinatorRole = ['COORDINADOR_ACADEMICO', 'SUPER_ADMIN', 'ADMIN'].includes(roleUpper);
+  const isCoordinatorRole = ['COORDINADOR_ACADEMICO', 'COORDINADOR_ACADEMICO_SENIOR', 'SUPER_ADMIN', 'ADMIN'].includes(roleUpper);
 
   // Coordinador no necesita estar en ADVISORS (puede editar evento de cualquiera).
   // Advisor propio sí: si no está, no puede actuar.
@@ -432,7 +432,7 @@ export async function closeSession(
   bookingsActualizados: number;
 }> {
   const roleUpper = String(opts.sessionRole || '').toUpperCase();
-  const isCoordinatorRole = ['COORDINADOR_ACADEMICO', 'SUPER_ADMIN', 'ADMIN'].includes(roleUpper);
+  const isCoordinatorRole = ['COORDINADOR_ACADEMICO', 'COORDINADOR_ACADEMICO_SENIOR', 'SUPER_ADMIN', 'ADMIN'].includes(roleUpper);
 
   const advisorId = await resolveAdvisorIdByEmail(sessionEmail);
   // Coordinador no necesita estar en ADVISORS.

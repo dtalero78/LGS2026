@@ -42,7 +42,7 @@ export default function StudentAcademic({ student, classes: initialClasses, view
   const canDeleteEvent = hasPermission(StudentPermission.ELIMINAR_EVENTO)
 
   // Solo COORDINADOR_ACADEMICO y SUPER_ADMIN pueden editar los campos de comentarios
-  const canEditComments = userRole === Role.SUPER_ADMIN || userRole === Role.COORDINADOR_ACADEMICO
+  const canEditComments = userRole === Role.SUPER_ADMIN || userRole === Role.COORDINADOR_ACADEMICO || userRole === Role.COORDINADOR_ACADEMICO_SENIOR
 
   // Bloqueo de agendamiento si el estudiante está INACTIVO en ACADEMICA — solo SUPER_ADMIN o ADMIN pueden continuar
   const isStudentInactive = student.estadoInactivo === true

@@ -27,7 +27,7 @@ export const REGISTER_OPEN_MIN     = 30;   // +30 .. +120 min
 export const REGISTER_CLOSE_MIN    = 120;
 
 /** Roles que NO están atados a ventanas temporales. */
-const BYPASS_ROLES = new Set(['COORDINADOR_ACADEMICO', 'SUPER_ADMIN', 'ADMIN']);
+const BYPASS_ROLES = new Set(['COORDINADOR_ACADEMICO', 'COORDINADOR_ACADEMICO_SENIOR', 'SUPER_ADMIN', 'ADMIN']);
 
 export interface SessionWindowState {
   /** El rol del que actúa puede ignorar todas las ventanas. */
