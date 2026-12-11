@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
-import { requirePermission } from '@/lib/api-permissions';
+import { requireAnyPermission } from '@/lib/api-permissions';
 import { AdministracionPermission } from '@/types/permissions';
 import { guardarTipoCambio } from '@/services/liquidacion-advisors.service';
 
@@ -10,7 +10,7 @@ import { guardarTipoCambio } from '@/services/liquidacion-advisors.service';
  * Gate: ADMINISTRACION.GESTION_ADVISORS.TARIFAS.
  */
 export const POST = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) => {
-  await requirePermission(session, AdministracionPermission.TARIFAS);
+  await requireAnyPermission(session, [AdministracionPermission.TARIFAS, AdministracionPermission.CONSOLIDADO_EDITAR]);
   const body = await req.json().catch(() => ({}));
   await guardarTipoCambio(body, (session?.user as any)?.email || 'desconocido');
   return successResponse({ ok: true });

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
-import { requirePermission } from '@/lib/api-permissions';
+import { requireAnyPermission } from '@/lib/api-permissions';
 import { ValidationError } from '@/lib/errors';
 import { AdministracionPermission } from '@/types/permissions';
 import {
@@ -26,26 +26,26 @@ export const POST = handlerWithStaffAuth(async (req: NextRequest, _ctx, session)
   if (!base.advisorId) throw new ValidationError('Falta el advisor.');
   switch (b.accion) {
     case 'AJUSTE':
-      await requirePermission(session, AdministracionPermission.AJUSTAR);
+      await requireAnyPermission(session, [AdministracionPermission.AJUSTAR, AdministracionPermission.DETALLE_EDITAR]);
       return successResponse({ id: await agregarAjuste({ ...base, alcance: b.alcance, semanaInicio: b.semanaInicio, concepto: b.concepto, horas: b.horas, motivo: b.motivo }, actor) });
     case 'HORAS_OK':
-      await requirePermission(session, AdministracionPermission.HORAS_OK);
+      await requireAnyPermission(session, [AdministracionPermission.HORAS_OK, AdministracionPermission.DETALLE_EDITAR]);
       await marcarHorasOk({ ...base, ok: b.ok !== false }, actor);
       break;
     case 'BONO':
-      await requirePermission(session, AdministracionPermission.BONO);
+      await requireAnyPermission(session, [AdministracionPermission.BONO, AdministracionPermission.DETALLE_EDITAR]);
       await marcarBono({ advisorId: base.advisorId, periodo: base.periodo, dar: b.dar === true }, actor);
       break;
     case 'DEVOLVER':
-      await requirePermission(session, AdministracionPermission.FACTURA_DEVOLVER);
+      await requireAnyPermission(session, [AdministracionPermission.FACTURA_DEVOLVER, AdministracionPermission.CONSOLIDADO_EDITAR]);
       await devolverFactura({ ...base, comentario: b.comentario }, actor);
       break;
     case 'VERIFICAR':
-      await requirePermission(session, AdministracionPermission.VERIFICAR);
+      await requireAnyPermission(session, [AdministracionPermission.VERIFICAR, AdministracionPermission.CONSOLIDADO_EDITAR]);
       await verificar(base, actor);
       break;
     case 'PAGAR':
-      await requirePermission(session, AdministracionPermission.REGISTRAR_PAGO);
+      await requireAnyPermission(session, [AdministracionPermission.REGISTRAR_PAGO, AdministracionPermission.CONSOLIDADO_EDITAR]);
       await registrarPago({ ...base, fecha: b.fecha, referencia: b.referencia }, actor);
       break;
     case 'REABRIR':

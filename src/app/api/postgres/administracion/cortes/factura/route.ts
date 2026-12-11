@@ -14,7 +14,7 @@ import { subirFactura, quitarFactura } from '@/services/liq-flujo.service';
  * Gate: FACTURA_DEVOLVER o VERIFICAR.
  */
 export const POST = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) => {
-  await requireAnyPermission(session, [AdministracionPermission.FACTURA_DEVOLVER, AdministracionPermission.VERIFICAR]);
+  await requireAnyPermission(session, [AdministracionPermission.FACTURA_DEVOLVER, AdministracionPermission.VERIFICAR, AdministracionPermission.CONSOLIDADO_EDITAR]);
   const form = await req.formData();
   const file = form.get('file');
   if (!file || typeof file === 'string') throw new ValidationError('Adjunte el archivo de la factura.');

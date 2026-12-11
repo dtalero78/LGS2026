@@ -9,7 +9,7 @@ import { listarAdvisorsPago } from '@/services/gestion-advisors.service';
  * Gate: GESTION_ADVISORS.VER o FICHA_PAGO. Valor fijo y horas contratadas solo con VER_COMPENSACION.
  */
 export const GET = handlerWithStaffAuth(async (_req: NextRequest, _ctx, session) => {
-  await requireAnyPermission(session, [AdministracionPermission.GESTION_ADVISORS_VER, AdministracionPermission.FICHA_PAGO]);
+  await requireAnyPermission(session, [AdministracionPermission.GESTION_ADVISORS_VER, AdministracionPermission.ADVISORS_VER, AdministracionPermission.FICHA_PAGO]);
   const verCompensacion = await hasPermission(session, AdministracionPermission.VER_COMPENSACION);
   return successResponse({ advisors: await listarAdvisorsPago({ verCompensacion }), verCompensacion });
 });

@@ -10,7 +10,7 @@ import { listarTarifas, guardarTarifa } from '@/services/gestion-advisors.servic
  *      Crea una tarifa (TARIFAS).
  */
 export const GET = handlerWithStaffAuth(async (_req: NextRequest, _ctx, session) => {
-  await requireAnyPermission(session, [AdministracionPermission.VER_COMPENSACION, AdministracionPermission.TARIFAS]);
+  await requireAnyPermission(session, [AdministracionPermission.VER_COMPENSACION, AdministracionPermission.TARIFAS_VER, AdministracionPermission.TARIFAS]);
   return successResponse({ tarifas: await listarTarifas() });
 });
 

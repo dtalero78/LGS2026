@@ -30,18 +30,24 @@ type Tab = 'consolidado' | 'detalle' | 'advisors' | 'tarifas'
 
 export default function GestionAdvisorsPage() {
   const { hasPermission } = usePermissions()
-  const puedeTarifas = hasPermission(AdministracionPermission.TARIFAS)
-  const verTarifas = puedeTarifas || hasPermission(AdministracionPermission.VER_COMPENSACION)
-  const puedeFicha = hasPermission(AdministracionPermission.FICHA_PAGO)
+  const P = AdministracionPermission
+  const puedeTarifas = hasPermission(P.TARIFAS)
+  const verTarifas = puedeTarifas || hasPermission(P.TARIFAS_VER)
+  const puedeFicha = hasPermission(P.FICHA_PAGO)
+  const edConsolidado = hasPermission(P.CONSOLIDADO_EDITAR)
+  const edDetalle = hasPermission(P.DETALLE_EDITAR)
+  const verConsolidado = edConsolidado || hasPermission(P.CONSOLIDADO_VER)
+  const verDetalle = edDetalle || hasPermission(P.DETALLE_VER)
+  const verAdvisors = puedeFicha || hasPermission(P.ADVISORS_VER)
   const puedeExportar = hasPermission(AdministracionPermission.CONSOLIDADO_EXPORTAR)
   const puedeImprimir = hasPermission(AdministracionPermission.CONSOLIDADO_IMPRIMIR)
   const [tab, setTab] = useState<Tab>('consolidado')
   const { data: session } = useSession()
   const permisos = {
-    ajustar: hasPermission(AdministracionPermission.AJUSTAR), horasOk: hasPermission(AdministracionPermission.HORAS_OK),
-    devolver: hasPermission(AdministracionPermission.FACTURA_DEVOLVER), verificar: hasPermission(AdministracionPermission.VERIFICAR),
-    pagar: hasPermission(AdministracionPermission.REGISTRAR_PAGO), reabrir: (session?.user as any)?.role === 'SUPER_ADMIN',
-    verValores: hasPermission(AdministracionPermission.VER_COMPENSACION), bono: hasPermission(AdministracionPermission.BONO),
+    ajustar: edDetalle || hasPermission(P.AJUSTAR), horasOk: edDetalle || hasPermission(P.HORAS_OK),
+    devolver: edConsolidado || hasPermission(P.FACTURA_DEVOLVER), verificar: edConsolidado || hasPermission(P.VERIFICAR),
+    pagar: edConsolidado || hasPermission(P.REGISTRAR_PAGO), reabrir: (session?.user as any)?.role === 'SUPER_ADMIN',
+    verValores: hasPermission(AdministracionPermission.VER_COMPENSACION), bono: edDetalle || hasPermission(P.BONO),
   }
   const [cortes, setCortes] = useState<CorteInfo[]>([])
   const [bloqueoGrupo, setBloqueoGrupo] = useState(true)
@@ -91,11 +97,17 @@ export default function GestionAdvisorsPage() {
   }, [completa])
 
   const tabs: [Tab, string, any][] = [
-    ['consolidado', 'Consolidado', ChartPieIcon],
-    ['detalle', 'Detalle Advisors', TableCellsIcon],
-    ['advisors', 'Advisors', UserGroupIcon],
+    ...(verConsolidado ? [['consolidado', 'Consolidado', ChartPieIcon] as [Tab, string, any]] : []),
+    ...(verDetalle ? [['detalle', 'Detalle Advisors', TableCellsIcon] as [Tab, string, any]] : []),
+    ...(verAdvisors ? [['advisors', 'Advisors', UserGroupIcon] as [Tab, string, any]] : []),
     ...(verTarifas ? [['tarifas', 'Tarifas', CurrencyDollarIcon] as [Tab, string, any]] : []),
   ]
+  // Si la pestaña inicial no está permitida, abre la primera que sí.
+  const visibleKey = tabs.map(t => t[0]).join(',')
+  useEffect(() => {
+    if (tabs.length && !tabs.some(t => t[0] === tab)) setTab(tabs[0][0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleKey, tab])
 
   return (
     <DashboardLayout>
@@ -146,13 +158,13 @@ export default function GestionAdvisorsPage() {
               </button>
             ))}
           </div>
-          {tab === 'consolidado' && (
+          {tab === 'consolidado' && verConsolidado && (
             <ConsolidadoPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} bloqueoGrupo={bloqueoGrupo} loading={loading} puedeExportar={puedeExportar}
-              puedeImprimir={puedeImprimir} puedeTipoCambio={puedeTarifas} onTipoCambio={cargar} />
+              puedeImprimir={puedeImprimir} puedeTipoCambio={puedeTarifas || edConsolidado} onTipoCambio={cargar} />
           )}
-          {tab === 'detalle' && <DetalleAdvisorsPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} loading={loading} puedeExportar={puedeExportar} permisos={permisos} onCambio={cargar}
+          {tab === 'detalle' && verDetalle && <DetalleAdvisorsPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} loading={loading} puedeExportar={puedeExportar} permisos={permisos} onCambio={cargar}
             abrirAdvisorId={abrirAdvisorId} onAbierto={() => setAbrirAdvisorId(null)} />}
-          {tab === 'advisors' && <AdvisorsPagoPanel puedeEditar={puedeFicha} />}
+          {tab === 'advisors' && verAdvisors && <AdvisorsPagoPanel puedeEditar={puedeFicha} />}
           {tab === 'tarifas' && verTarifas && <TarifasPanel puedeEditar={puedeTarifas} />}
         </div>
       </PermissionGuard>

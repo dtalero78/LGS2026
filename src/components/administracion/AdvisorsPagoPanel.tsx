@@ -44,6 +44,8 @@ export default function AdvisorsPagoPanel({ puedeEditar }: { puedeEditar: boolea
   const [pais, setPais] = useState('Todos')
   const [estado, setEstado] = useState<'activos' | 'inactivos' | 'todos'>('activos')
   const [buscar, setBuscar] = useState('')
+  const [tipo, setTipo] = useState('')
+  const [categoria, setCategoria] = useState('')
   const [editando, setEditando] = useState<AdvisorPago | null>(null)
   const [form, setForm] = useState<Form | null>(null)
   const [guardando, setGuardando] = useState(false)
@@ -67,8 +69,14 @@ export default function AdvisorsPagoPanel({ puedeEditar }: { puedeEditar: boolea
     return advisors.filter(a =>
       (pais === 'Todos' || a.grupoPagoEfectivo === pais) &&
       (estado === 'todos' || (estado === 'activos' ? a.activo : !a.activo)) &&
+      (!tipo || a.tipoContratacion === tipo) &&
+      (!categoria || a.categoriaTarifa === categoria) &&
       (!q || a.nombre.toLowerCase().includes(q) || (a.email || '').toLowerCase().includes(q)))
-  }, [advisors, pais, estado, buscar])
+  }, [advisors, pais, estado, tipo, categoria, buscar])
+
+  const categorias = useMemo(
+    () => Array.from(new Set(advisors.map(a => a.categoriaTarifa).filter(Boolean))).sort(),
+    [advisors])
 
   const guardar = async () => {
     if (!editando || !form) return
@@ -120,6 +128,15 @@ export default function AdvisorsPagoPanel({ puedeEditar }: { puedeEditar: boolea
         <select value={estado} onChange={e => setEstado(e.target.value as any)} className="ml-2 rounded-md border border-gray-300 px-2 py-1.5 text-xs bg-white">
           <option value="activos">Activos</option><option value="inactivos">Inactivos</option><option value="todos">Todos</option>
         </select>
+        <select value={tipo} onChange={e => setTipo(e.target.value)} aria-label="Tipo" className="rounded-md border border-gray-300 px-2 py-1.5 text-xs bg-white">
+          <option value="">Todos los tipos</option>
+          {Object.entries(TIPO).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}
+        </select>
+        <select value={categoria} onChange={e => setCategoria(e.target.value)} aria-label="Categoría" className="rounded-md border border-gray-300 px-2 py-1.5 text-xs bg-white">
+          <option value="">Todas las categorías</option>
+          {categorias.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        {!loading && <span className="text-xs text-gray-500">{visibles.length} advisor{visibles.length === 1 ? '' : 's'}</span>}
         <div className="relative ml-auto">
           <MagnifyingGlassIcon className="h-4 w-4 absolute left-2 top-2 text-gray-400" />
           <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar advisor…"
