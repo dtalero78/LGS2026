@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react'
+import DiferenciasFacturaModal, { type ResultadoFactura } from '@/components/administracion/DiferenciasFacturaModal'
 import toast from 'react-hot-toast'
 import { CheckCircleIcon, DocumentArrowUpIcon, ArrowUturnLeftIcon, BanknotesIcon, LockOpenIcon, PlusIcon, ExclamationTriangleIcon, EyeIcon } from '@heroicons/react/24/outline'
 import {
@@ -28,6 +29,7 @@ export async function accion(body: Record<string, any>) {
 
 function UnCorte({ a, c, periodo, semanas, p, onCambio }: { a: AdvisorLiq; c: CorteInfo; periodo: string; semanas: { n: number; inicio: string; fin: string }[]; p: PermisosCorte; onCambio: () => void }) {
   const [ocupado, setOcupado] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoFactura | null>(null)
   const [formAj, setFormAj] = useState<null | { alcance: 'TOTAL' | 'SEMANA'; semanaInicio: string; concepto: string; horas: string; motivo: string }>(null)
   const [devolver, setDevolver] = useState<string | null>(null)
   const [pago, setPago] = useState<null | { fecha: string; referencia: string }>(null)
@@ -65,7 +67,7 @@ function UnCorte({ a, c, periodo, semanas, p, onCambio }: { a: AdvisorLiq; c: Co
       const res = await fetch('/api/postgres/administracion/cortes/factura', { method: 'POST', body: fd })
       const j = await res.json().catch(() => ({}))
       if (!res.ok || !j?.success) throw new Error(j?.details || j?.error || `Error ${res.status}`)
-      toast.success('Factura subida y leída'); onCambio()
+      toast.success('Factura subida y leída'); setResultado({ diferencias: j.data?.diferencias || j.diferencias || [], leido: j.data?.leido || j.leido || null }); onCambio()
     } catch (e: any) { toast.error(e?.message || 'No se pudo subir') } finally { setOcupado(false) }
   }
 
@@ -75,6 +77,8 @@ function UnCorte({ a, c, periodo, semanas, p, onCambio }: { a: AdvisorLiq; c: Co
 
 
   return (
+    <>
+    {resultado && <DiferenciasFacturaModal resultado={resultado} onCerrar={() => setResultado(null)} />}
     <div className={`rounded-lg border ${cerrado ? 'border-emerald-200 bg-emerald-50/40' : 'border-gray-200 bg-white'} p-4 space-y-3`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold text-gray-900">{CORTE_LABEL[c.corte]}</span>
@@ -266,6 +270,7 @@ function UnCorte({ a, c, periodo, semanas, p, onCambio }: { a: AdvisorLiq; c: Co
         ))}
       </div>
     </div>
+    </>
   )
 }
 

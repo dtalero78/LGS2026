@@ -29,7 +29,11 @@ export const POST = handlerWithStaffAuth(async (req: NextRequest, _ctx, session)
     modo: form.get('modo') === 'agregar' ? 'agregar' : 'reemplazar',
     reemplazaId: String(form.get('reemplazaId') || '') || null,
   }, { email: u.email || 'desconocido', nombre: u.name || null, rol: u.role || '' }, { esAdvisor: false });
-  return successResponse(res);
+  const x: any = res.extraido || null;
+  return successResponse({
+    id: res.id, diferencias: res.diferencias,
+    leido: x ? { emisor: x.documentoEmisor ?? null, fecha: x.fecha ?? null, horas: x.horas ?? null, bruto: x.bruto ?? null } : null,
+  });
 });
 
 export const DELETE = handlerWithStaffAuth(async (req: NextRequest, _ctx, session) => {

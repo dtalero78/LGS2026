@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { ChevronLeftIcon, ChevronRightIcon, DocumentArrowUpIcon, EyeIcon, ClockIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
 import DashboardLayout from '@/components/layout/DashboardLayout'
+import DiferenciasFacturaModal, { type ResultadoFactura } from '@/components/administracion/DiferenciasFacturaModal'
 import { api, handleApiError } from '@/hooks/use-api'
 import {
   COLUMNAS_TIPO, ESTADO_CORTE, CORTE_LABEL, CONCEPTOS_AJUSTE, CONCEPTOS_FACTURA, MAX_FACTURAS_CORTE, fmtH, fmtMoneda, etiquetaPeriodo, corrPeriodo, type EstadoCorte, type Corte,
@@ -37,6 +38,7 @@ export default function MisHorasPage() {
   const mesActual = new Date().toISOString().slice(0, 7)
   const [periodo, setPeriodo] = useState(mesActual)
   const [tab, setTab] = useState<'horas' | 'facturas'>('horas')
+  const [resultado, setResultado] = useState<ResultadoFactura | null>(null)
   const [d, setD] = useState<Datos | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +67,7 @@ export default function MisHorasPage() {
       const res = await fetch('/api/postgres/panel-advisor/mis-horas/factura', { method: 'POST', body: fd })
       const j = await res.json().catch(() => ({}))
       if (!res.ok || !j?.success) throw new Error(j?.details || j?.error || `Error ${res.status}`)
-      toast.success('Factura recibida. Administración la revisará.'); cargar()
+      toast.success('Factura recibida. Administración la revisará.'); setResultado({ diferencias: j.data?.diferencias || j.diferencias || [] }); cargar()
     } catch (e: any) { handleApiError(e, e?.message || 'No se pudo subir la factura') } finally { setSubiendo(null) }
   }
 
@@ -84,6 +86,7 @@ export default function MisHorasPage() {
 
   return (
     <DashboardLayout>
+      {resultado && <DiferenciasFacturaModal resultado={resultado} onCerrar={() => setResultado(null)} />}
       <div className="space-y-5 max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

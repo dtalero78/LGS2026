@@ -415,7 +415,9 @@ export async function subirFactura(p: {
     `INSERT INTO "LIQ_ADVISOR_FACTURAS" ("_id","liqId","url","nombre","tipo","extraido","estado","subidoPor","concepto") VALUES ($1,$2,$3,$4,$5,$6,'RECIBIDA',$7,$8)`,
     [id, liq._id, key, p.archivo.nombre.slice(0, 250), p.archivo.tipo, extraido ? JSON.stringify(extraido) : null, actor.email, concepto]);
   await log(liq, 'FACTURA_SUBIDA', actor, { id, nombre: p.archivo.nombre, concepto, modo: p.reemplazaId ? 'reemplazar-una' : p.modo || 'reemplazar', enNombreDe: !opts.esAdvisor, leida: !!extraido }, c.estado, 'FACTURA_RECIBIDA');
-  return { id, extraido };
+  // Diferencias del conjunto de facturas del corte contra la plataforma (informativo para quien sube).
+  const diferencias = (await corteActual(p.advisorId, p.programa, p.periodo, p.corte).catch(() => null))?.factura?.inconsistencias || [];
+  return { id, extraido, diferencias };
 }
 
 /** Quita una factura recibida del corte (p. ej. subida por error). El advisor solo las suyas; nunca con el corte verificado. */
