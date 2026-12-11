@@ -75,7 +75,14 @@ function ConsultaUserRol() {
   useEffect(() => {
     fetch('/api/postgres/users/consulta')
       .then(r => r.json())
-      .then(d => { if (d?.success) setRoles(d.roles || []) })
+      .then(async d => {
+        if (!d?.success) return
+        // Suma los roles del catálogo que aún no tienen cuentas (p. ej. un rol recién creado), con (0).
+        const cat = await fetch('/api/postgres/users/consulta?catalogo=1').then(r => r.json()).catch(() => null)
+        const lista: { rol: string; total: number }[] = d.roles || []
+        for (const c of (cat?.catalogo || [])) if (!lista.some(x => x.rol === c.rol)) lista.push({ rol: c.rol, total: 0 })
+        setRoles(lista.sort((x, y) => x.rol.localeCompare(y.rol)))
+      })
       .catch(() => {})
   }, [])
 
