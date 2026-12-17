@@ -1,4 +1,5 @@
 import 'server-only';
+import { normalizeNumeroId } from '@/lib/numeroid-normalize';
 import { Session } from 'next-auth';
 import { query, queryOne, queryMany, parseJsonbFields, withTransaction } from '@/lib/postgres';
 import { requirePermission } from '@/lib/api-permissions';
@@ -97,7 +98,7 @@ export async function actualizarPersona(personId: string, body: any, session: Se
   // en MAYÚSCULAS y sin puntos/espacios/guiones bajos (misma convención que el
   // resto del sistema). No puede quedar vacío.
   if (body.numeroId !== undefined) {
-    const norm = String(body.numeroId).toUpperCase().replace(/[.\s_]/g, '').trim();
+    const norm = normalizeNumeroId(body.numeroId);
     if (!norm) throw new ValidationError('El número de identificación no puede quedar vacío');
     body.numeroId = norm;
   }

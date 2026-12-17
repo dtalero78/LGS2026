@@ -14,6 +14,8 @@
  *   Razón social / empresa → solo espacios limpios (respeta S.A.S., SpA…)
  */
 
+import { normalizeNumeroId } from '@/lib/numeroid-normalize';
+
 /** Partículas que van en minúscula dentro de un nombre (salvo al inicio). */
 const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'da', 'das', 'do', 'dos', 'di', 'van', 'von', 'der']);
 
@@ -59,8 +61,12 @@ export function primeraMayusculaSinBajar(v: string): string {
 
 type Regla = (v: string) => string;
 
+/** Documento: MAYÚSCULAS y sin puntos, guiones, guiones bajos ni espacios (regla única, lib/numeroid-normalize). */
+const documento: Regla = v => normalizeNumeroId(v);
+
 /** Campos de PEOPLE (y del formulario de contrato) y su regla. */
 const REGLAS_PERSONA: Record<string, Regla> = {
+  numeroId: documento,
   primerNombre: nombrePropio,
   segundoNombre: nombrePropio,
   primerApellido: nombrePropio,

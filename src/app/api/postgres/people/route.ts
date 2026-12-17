@@ -1,4 +1,5 @@
 import { handlerWithStaffAuth, successResponse } from '@/lib/api-helpers';
+import { normalizeNumeroId } from '@/lib/numeroid-normalize';
 import { registrarEventoContrato } from '@/lib/contrato-eventos';
 import { regenerarPdfTrasCambio } from '@/lib/regenerar-pdf-cambio';
 import { AcademicaRepository } from '@/repositories/academica.repository';
@@ -25,6 +26,8 @@ export const POST = handlerWithStaffAuth(async (request, _ctx, session) => {
   if (!body.numeroId || !body.primerNombre || !body.primerApellido || !body.tipoUsuario) {
     throw new ValidationError('numeroId, primerNombre, primerApellido, and tipoUsuario are required');
   }
+  body.numeroId = normalizeNumeroId(body.numeroId); // sin puntos/guiones (regla única)
+  if (!body.numeroId) throw new ValidationError('El número de identificación no es válido');
 
   // Contratos de prueba (PRB-): no se pueden agregar beneficiarios/titulares
   // (y por tanto tampoco se crean fichas en ACADEMICA). Resuelve el contrato
