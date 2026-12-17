@@ -305,6 +305,8 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
   const [showConfirmChangesModal, setShowConfirmChangesModal] = useState(false)
   const [pendingChanges, setPendingChanges] = useState<{ label: string; from: string; to: string }[]>([])
   const [isSavingBeneficiary, setIsSavingBeneficiary] = useState(false)
+  // Confirmación antes de CREAR un beneficiario (el de edición ya tiene la suya).
+  const [showConfirmAlta, setShowConfirmAlta] = useState(false)
   // Protección de historial: si el beneficiario recién agregado ya tomó el
   // programa antes (mismo numeroId, otro contrato), se archiva SIEMPRE su
   // historial como documento del titular y se limpia la ficha. El modal es
@@ -989,7 +991,8 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       setShowConfirmChangesModal(true)
       return
     }
-    await doSaveBeneficiary()
+    // Alta: confirmar antes de crear (a qué contrato y a quién se agrega).
+    setShowConfirmAlta(true)
   }
 
   const doSaveBeneficiary = async () => {
@@ -2100,6 +2103,34 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
         onSave={(v) => guardarEdicionKids(v)}
         onCancel={() => { if (!guardandoKidsEdit) setKidsEdit(null) }}
       />
+
+      {/* Confirmación antes de AGREGAR un beneficiario */}
+      {showConfirmAlta && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-lg font-bold text-gray-900 mb-1">Confirmar nuevo beneficiario</h3>
+            <p className="text-sm text-gray-600 mb-4">Se va a agregar esta persona al contrato. Revise que sea el contrato correcto.</p>
+            <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 mb-4 text-sm">
+              <div className="px-3 py-2"><span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Beneficiario</span>{[beneficiaryData.primerNombre, beneficiaryData.segundoNombre, beneficiaryData.primerApellido, beneficiaryData.segundoApellido].filter(Boolean).join(' ')}</div>
+              <div className="px-3 py-2"><span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Documento</span><span className="font-mono">{(beneficiaryData.numeroId || '').toUpperCase().replace(/[.\s_-]/g, '')}</span></div>
+              <div className="px-3 py-2"><span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Contrato</span><span className="font-semibold">{person.contrato}</span></div>
+              <div className="px-3 py-2"><span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Titular del contrato</span>{[person.primerNombre, person.primerApellido].filter(Boolean).join(' ')}</div>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setShowConfirmAlta(false)} disabled={isSavingBeneficiary}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
+              <button type="button" disabled={isSavingBeneficiary}
+                onClick={async () => {
+                  setIsSavingBeneficiary(true)
+                  try { await doSaveBeneficiary() } finally { setIsSavingBeneficiary(false); setShowConfirmAlta(false) }
+                }}
+                className="px-5 py-2 text-sm font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50">
+                {isSavingBeneficiary ? 'Agregando…' : 'Sí, agregar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmación de cambios del beneficiario */}
       {showConfirmChangesModal && (

@@ -79,6 +79,7 @@ function CargarBeneficiariosInner() {
   const [rows, setRows] = useState<Row[]>([])
   const [pegado, setPegado] = useState('')
   const [creando, setCreando] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
   const [resultado, setResultado] = useState<any>(null)
 
   const buscar = async () => {
@@ -271,7 +272,7 @@ function CargarBeneficiariosInner() {
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => setRows([])} className="px-3 py-2 text-sm rounded-md border border-gray-300 bg-white hover:bg-gray-50">Limpiar</button>
-                  <button onClick={crear} disabled={creando || !nuevos.length}
+                  <button onClick={() => setConfirmando(true)} disabled={creando || !nuevos.length}
                     className="inline-flex items-center px-5 py-2 text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
                     {creando ? 'Creando...' : `Crear ${nuevos.length} beneficiario(s)`}
                   </button>
@@ -279,6 +280,30 @@ function CargarBeneficiariosInner() {
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* Confirmación antes de crear */}
+      {confirmando && titular && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-bold text-gray-900 mb-1">Confirmar carga de beneficiarios</h3>
+            <p className="text-sm text-gray-600 mb-3">
+              Se van a crear <b>{nuevos.length}</b> beneficiario(s) en el contrato <b>{titular.contrato}</b>, titular <b>{[titular.primerNombre, titular.primerApellido].filter(Boolean).join(' ')}</b>. Revise que sea el contrato correcto.
+            </p>
+            <ul className="border border-gray-200 rounded-lg divide-y divide-gray-100 mb-4 text-sm max-h-60 overflow-y-auto">
+              {nuevos.map((r, i) => (
+                <li key={i} className="px-3 py-1.5 flex justify-between gap-3">
+                  <span>{[r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter(Boolean).join(' ')}</span>
+                  <span className="font-mono text-gray-600">{norm(r.numeroId)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setConfirmando(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => { setConfirmando(false); crear() }} className="px-5 py-2 text-sm font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700">Sí, crear</button>
+            </div>
+          </div>
         </div>
       )}
 
