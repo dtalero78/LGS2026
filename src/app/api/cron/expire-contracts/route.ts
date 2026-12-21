@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/postgres'
 import { CONTRACT_EXPIRED_SQL } from '@/lib/contract-expiry'
 import { recordCronRun } from '@/lib/cron-runs'
+import { finalizarPorVencimiento } from '@/lib/vencimiento-contrato'
 
 const CRON_SECRET = process.env.CRON_SECRET
 
@@ -55,46 +56,13 @@ export async function GET(request: NextRequest) {
         finalContrato?: string
       }> = []
 
-      // Collect unique contracts to update TITULARs once per contract
-      const contratosSeen = new Set<string>()
-
       for (const student of students) {
         try {
           console.log(`Cron expire-contracts: Marcando contrato expirado ${student._id} - ${student.primerNombre} ${student.primerApellido}`)
 
-          await query(
-            `UPDATE "PEOPLE" SET "estado" = 'FINALIZADA', "estadoInactivo" = true, "_updatedDate" = NOW()
-             WHERE "_id" = $1`,
-            [student._id]
-          )
+          // Solo este beneficiario (y el titular si no queda nadie vigente).
+          await finalizarPorVencimiento(student)
 
-          if (student.numeroId) {
-            await query(
-              `UPDATE "ACADEMICA" SET "estadoInactivo" = true, "_updatedDate" = NOW()
-               WHERE "numeroId" = $1`,
-              [student.numeroId]
-            ).catch(() => {})
-          }
-
-          if (student.email) {
-            await query(
-              `UPDATE "USUARIOS_ROLES" SET "activo" = false, "_updatedDate" = NOW()
-               WHERE LOWER("email") = LOWER($1)`,
-              [student.email]
-            ).catch(() => {})
-          }
-
-          if (student.contrato && !contratosSeen.has(student.contrato)) {
-            contratosSeen.add(student.contrato)
-            await query(
-              `UPDATE "PEOPLE" SET "estado" = 'FINALIZADA', "estadoInactivo" = true, "_updatedDate" = NOW()
-               WHERE "contrato" = $1 AND "tipoUsuario" = 'TITULAR'
-                 AND ("estadoInactivo" IS NULL OR "estadoInactivo" = false)`,
-              [student.contrato]
-            ).catch(() => {})
-          }
-
-          console.log(`Cron expire-contracts: Estudiante ${student._id} procesado (PEOPLE + ACADEMICA + USUARIOS_ROLES + TITULAR)`)
           details.push({
             studentId: student._id,
             nombre: `${student.primerNombre} ${student.primerApellido}`,

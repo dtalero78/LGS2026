@@ -1377,10 +1377,7 @@ When a titular's estado is changed to **Contrato nulo**, **Devuelto**, or **Rech
 Two enforcement points (both use the same helper):
 
 1. **Login** (`auth-postgres.ts`): if `USUARIOS_ROLES.activo=false` AND the contract is past the grace window → throws `EXPIRED`. Defense in depth: if `activo=true` but the contract is past the grace window AND the role is `ESTUDIANTE` → also throws `EXPIRED`. This catches the desynced case where the cron/panel hasn't run yet.
-2. **Panel load** (`resolveStudentFromSession`): if `isContractExpired(finalContrato)` is true and the student is not already inactive, runs the full inactivation cascade:
-   - PEOPLE: this student + ALL contract members → `estadoInactivo = true`, `aprobacion = 'FINALIZADA'`
-   - ACADEMICA: this student + all beneficiarios of the contract → `estadoInactivo = true`
-   - USUARIOS_ROLES: this student + all contract members → `activo = false` (blocks login)
+2. **Panel load** (`resolveStudentFromSession`) y cron `expire-contracts`: ambos usan `finalizarPorVencimiento()` de [src/lib/vencimiento-contrato.ts](src/lib/vencimiento-contrato.ts). **Cada beneficiario vence por su propia fecha** (nunca arrastra a los demás del contrato): PEOPLE `estadoInactivo=true` + `estado='FINALIZADA'`, su ACADEMICA (salvo que siga vigente en otro registro) y su login ESTUDIANTE (salvo correo compartido con un beneficiario vigente). El **titular** solo se finaliza cuando no le queda ningún beneficiario vigente. Reactivar (`toggle-status`) a un beneficiario vencido no hace nada (`vencido:true`): primero se extiende su vigencia.
 
 The cron `expire-contracts` and the special-nivel `MASTER/IELTS/B2FIRST/TOEFL → DONE` auto-promotion also use the same helper (`CONTRACT_EXPIRED_SQL` in SQL, `isContractExpired` in JS) so the rule is identical everywhere.
 

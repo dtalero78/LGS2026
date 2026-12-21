@@ -22,6 +22,7 @@ import { ForbiddenError, NotFoundError } from '@/lib/errors';
 import { generateReport } from '@/services/progress.service';
 import { getEffectiveStepNumber } from '@/services/student-booking.service';
 import { isContractExpired } from '@/lib/contract-expiry';
+import { finalizarPorVencimiento } from '@/lib/vencimiento-contrato';
 import { ensureOnce } from '@/lib/ensure-once';
 import { sincronizarFinalTitular } from '@/lib/sync-final-titular';
 
@@ -277,82 +278,19 @@ export async function resolveStudentFromSession(session: Session) {
 
   // Check contract expiration: date-only comparison with +1 day grace
   // (see src/lib/contract-expiry.ts). Anyone NOT inactive whose finalContrato
-  // is at least 2 calendar days in the past gets inactivated + their contract
-  // members locked out.
+  // is at least 2 calendar days in the past gets inactivated. Solo ESTA persona
+  // (y el titular si no queda nadie vigente): lib/vencimiento-contrato.
   const finalContrato = (base as any).finalContrato;
   if (!((base as any).estadoInactivo) && isContractExpired(finalContrato)) {
     console.log(`🔴 [Panel Estudiante] Contrato expirado (${finalContrato}). Inactivando estudiante y titular.`);
 
-    // Inactivate this student in PEOPLE.
-    // Política unificada (mayo 2026): contratos vencidos sólo escriben
-    // `estado='FINALIZADA'` + `estadoInactivo=true`. El campo `aprobacion`
-    // refleja la decisión comercial (Aprobado/Pendiente/Retractado/…) y
-    // NO debe sobrescribirse por vencimiento — evita la inconsistencia
-    // previa donde el cron escribía `estado` y este flujo escribía
-    // `aprobacion`, dejando datos divergentes.
-    await query(
-      `UPDATE "PEOPLE" SET "estadoInactivo" = true, "estado" = 'FINALIZADA', "_updatedDate" = NOW() WHERE "_id" = $1`,
-      [(base as any)._id]
-    );
-    (base as any).estadoInactivo = true;
-
-    // Inactivate this student in ACADEMICA (by numeroId)
-    if ((base as any).numeroId) {
-      try {
-        await query(
-          `UPDATE "ACADEMICA" SET "estadoInactivo" = true, "_updatedDate" = NOW() WHERE "numeroId" = $1`,
-          [(base as any).numeroId]
-        );
-      } catch (err) {
-        console.warn('⚠️ Could not sync ACADEMICA on contract expiration:', err);
-      }
-    }
-
-    // Block login in USUARIOS_ROLES for this student and all contract members
-    const contrato = (base as any).contrato;
+    // Política: el vencimiento solo escribe estado='FINALIZADA' + estadoInactivo;
+    // `aprobacion` (decisión comercial) no se toca.
     try {
-      // Block this student's login
-      if ((base as any).email) {
-        await query(
-          `UPDATE "USUARIOS_ROLES" SET "activo" = false, "_updatedDate" = NOW() WHERE LOWER("email") = LOWER($1)`,
-          [(base as any).email]
-        );
-      }
-      // Block all contract members' login
-      if (contrato) {
-        await query(
-          `UPDATE "USUARIOS_ROLES" SET "activo" = false, "_updatedDate" = NOW()
-           WHERE LOWER("email") IN (
-             SELECT LOWER("email") FROM "PEOPLE" WHERE "contrato" = $1 AND "email" IS NOT NULL
-           )`,
-          [contrato]
-        );
-      }
+      await finalizarPorVencimiento(base as any);
+      (base as any).estadoInactivo = true;
     } catch (err) {
-      console.warn('⚠️ Could not sync USUARIOS_ROLES on contract expiration:', err);
-    }
-
-    // Inactivate ALL members of this contract in PEOPLE (titular + all beneficiarios)
-    if (contrato) {
-      await query(
-        `UPDATE "PEOPLE"
-         SET "estadoInactivo" = true, "estado" = 'FINALIZADA', "_updatedDate" = NOW()
-         WHERE "contrato" = $1 AND ("estadoInactivo" IS NULL OR "estadoInactivo" = false)`,
-        [contrato]
-      );
-      // Inactivate ACADEMICA for all beneficiarios of this contract
-      try {
-        await query(
-          `UPDATE "ACADEMICA" SET "estadoInactivo" = true, "_updatedDate" = NOW()
-           WHERE "numeroId" IN (
-             SELECT "numeroId" FROM "PEOPLE"
-             WHERE "contrato" = $1 AND "tipoUsuario" = 'BENEFICIARIO' AND "numeroId" IS NOT NULL
-           )`,
-          [contrato]
-        );
-      } catch (err) {
-        console.warn('⚠️ Could not sync ACADEMICA beneficiarios on contract expiration:', err);
-      }
+      console.warn('⚠️ No se pudo finalizar por vencimiento:', err);
     }
   }
 

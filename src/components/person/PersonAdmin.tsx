@@ -746,6 +746,7 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
       let failures = 0
       const errores: string[] = []
       const detalle: string[] = []
+      let vencidos = 0
       for (const id of ids) {
         const res = await fetch(`/api/postgres/students/${id}/toggle-status`, {
           method: 'POST',
@@ -754,6 +755,11 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
         })
         const data = await res.json().catch(() => ({}))
         if (!res.ok || !data.success) { failures++; if (data?.error) errores.push(data.error); continue }
+        if (data.vencido) {
+          vencidos++
+          detalle.push(`• ${data.student?.primerNombre || ''} ${data.student?.primerApellido || ''}: NO se reactivó, su contrato está vencido. Extienda primero su vigencia.`)
+          continue
+        }
         const ef = data.efectos
         const nom = data.student ? `${data.student.primerNombre || ''} ${data.student.primerApellido || ''}`.trim() : id
         if (ef) {
@@ -771,10 +777,11 @@ export default function PersonAdmin({ person, beneficiaries }: PersonAdminProps)
         if (suspendTarget.kind === 'contract') {
           alert(
             `✅ Contrato ${activate ? 'activado' : 'inactivado'} exitosamente\n\n` +
-            `Personas actualizadas: ${ids.length}${resumen}`
+            `Personas actualizadas: ${ids.length - vencidos}${resumen}`
           )
           window.location.href = window.location.href
         } else {
+          if (vencidos) { alert(`⚠️ No se reactivó.${resumen}`); setSuspendTarget(null); setSuspendMotivo(''); return }
           if (resumen) alert(`✅ Beneficiario ${activate ? 'reactivado' : 'inactivado'}.${resumen}`)
           // Beneficiario individual: actualizar lista local sin recargar
           const ben = suspendTarget.beneficiary

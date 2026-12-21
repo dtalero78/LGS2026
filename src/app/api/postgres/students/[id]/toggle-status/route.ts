@@ -53,7 +53,10 @@ export const POST = handlerWithStaffAuth(async (request, { params }, session) =>
   }
 
   return successResponse({
-    message: result.statusChanged
+    vencido: (result as any).vencido === true,
+    message: (result as any).vencido
+      ? 'No se reactivó: su contrato está vencido. Extienda primero la vigencia.'
+      : result.statusChanged
       ? `Student ${active ? 'activated' : 'deactivated'} successfully`
       : `Student is already ${active ? 'active' : 'inactive'}`,
     student: result.student,

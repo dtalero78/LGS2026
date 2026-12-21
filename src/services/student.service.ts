@@ -6,6 +6,7 @@
  */
 
 import 'server-only';
+import { isContractExpired } from '@/lib/contract-expiry';
 import { AcademicaRepository } from '@/repositories/academica.repository';
 import { PeopleRepository } from '@/repositories/people.repository';
 import { BookingRepository } from '@/repositories/booking.repository';
@@ -143,6 +144,12 @@ export async function toggleStatus(id: string, active: boolean, opts: ToggleStat
 
   if (currentlyInactive === wantInactive) {
     return { student: person, statusChanged: false };
+  }
+
+  // Reactivar un contrato no revive a un beneficiario vencido: primero se extiende
+  // su vigencia (si no, el panel lo vuelve a finalizar).
+  if (!wantInactive && person.tipoUsuario === 'BENEFICIARIO' && isContractExpired((person as any).finalContrato)) {
+    return { student: person, statusChanged: false, vencido: true };
   }
 
   const suspendData = {
