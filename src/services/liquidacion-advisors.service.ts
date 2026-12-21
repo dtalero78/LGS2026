@@ -34,8 +34,8 @@ export type Concepto = 'NORMAL' | 'FESTIVO' | 'EXAM_INTERN';
 const TZ: Record<Pais, string> = { Chile: 'America/Santiago', Colombia: 'America/Bogota', Ecuador: 'America/Guayaquil' };
 const CODIGO: Record<Pais, string> = { Chile: 'CL', Colombia: 'CO', Ecuador: 'EC' };
 const EXAMENES = new Set(['IELTS', 'TOEFL', 'B2FIRST', 'B2 FIRST']);
-/** Países donde la hora festiva lleva recargo (decisión 2026-11-03: Colombia, por ahora, a tarifa normal). */
-const FESTIVO_CON_RECARGO: Record<Pais, boolean> = { Chile: true, Colombia: false, Ecuador: true };
+/** Países donde la hora festiva lleva recargo (tarifa FESTIVO). Colombia desde 2026-12-21 (antes a tarifa normal). */
+const FESTIVO_CON_RECARGO: Record<Pais, boolean> = { Chile: true, Colombia: true, Ecuador: true };
 /** Cuentas técnicas de ADVISORS que no son personas (bienvenidas, actividades, superadmin, coordinación). */
 const CUENTAS_SISTEMA = /advisorbienvenidas@|plataformalgsdigital@|superadmin@|academicoconsultalgs@|l\.merino@letsgospeak|super advisor|plataforma lgs|advisor welcome/i;
 
@@ -445,7 +445,7 @@ export async function calcularLiquidacion(periodo: string, opts: { verValores: b
       const fijo = r.tipoContratacion === 'POR_HORAS' || !llevaFijo ? 0 : Number(a?.valorFijoMensual) || 0;
       const porHoras = r.tipoContratacion === 'POR_HORAS';
       const semi = r.tipoContratacion === 'SEMIPLANTA';
-      // Festivo: con recargo solo en los países que lo pagan (Colombia, por ahora, a tarifa normal).
+      // Festivo: con recargo solo en los países que lo pagan (hoy los tres).
       // Semiplanta: el valor fijo cubre lo normal; se pagan aparte las horas festivas de la
       // plataforma y las horas EXTRA AUTORIZADAS (ajuste) a tarifa normal. Planta: solo el fijo.
       const tarifaFestivo = FESTIVO_CON_RECARGO[r.pais] ? (ts.FESTIVO || 0) : (ts.NORMAL || 0);
