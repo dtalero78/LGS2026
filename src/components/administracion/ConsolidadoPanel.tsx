@@ -85,11 +85,15 @@ export default function ConsolidadoPanel({ liq, cortes, bloqueoGrupo, loading, p
     for (const p of PAISES) {
       const lista = liq.advisors.filter(a => a.pais === p)
       if (p === 'Colombia') {
-        const tot = (q: 'q1' | 'q2') => lista.reduce((s, a) => s + (a.valor ? (a.total > 0 ? (a.valor.total - a.valor.bono) * (a.quincenas[q] / a.total) : 0) + (q === 'q1' ? a.valor.bono : 0) : 0), 0)
-        out.push({ k: 'CO1', pais: p, etiqueta: 'Colombia · 1ra quincena (paga el 20)', advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q1, 0), local: tot('q1') })
-        out.push({ k: 'CO2', pais: p, etiqueta: 'Colombia · 2da quincena (paga el 5)', advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q2, 0), local: tot('q2') })
+        // Cada advisor de Colombia se paga por lo que lleva en cada quincena (1ra: hasta el día 15
+        // inclusive; 2da: del 16 al fin de mes), con el valor exacto de su corte — sin prorratear.
+        const tot = (q: 'q1' | 'q2') => lista.reduce((s, a) => s + (a.cortes.find(c => c.corte === (q === 'q1' ? 'Q1' : 'Q2'))?.valor ?? 0), 0)
+        const sufijo = liq.parcial ? ' · a la fecha' : ''
+        out.push({ k: 'CO1', pais: p, etiqueta: `Colombia · 1ra quincena, del 1 al 15 (paga el 20)${liq.parcial && new Date().getDate() <= 15 ? sufijo : ''}`, advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q1, 0), local: tot('q1') })
+        out.push({ k: 'CO2', pais: p, etiqueta: `Colombia · 2da quincena, del 16 al fin de mes (paga el 5)${sufijo}`, advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q2, 0), local: tot('q2') })
+        out.push({ k: 'COM', pais: p, etiqueta: `Colombia · total del mes (1ra + 2da quincena)${sufijo}`, advisors: lista, horas: lista.reduce((s, a) => s + a.quincenas.q1 + a.quincenas.q2, 0), local: tot('q1') + tot('q2') })
       } else {
-        out.push({ k: p, pais: p, etiqueta: `${p} · mensual (paga el 5)`, advisors: lista, horas: lista.reduce((s, a) => s + a.total, 0), local: lista.reduce((s, a) => s + (a.valor?.total || 0), 0) })
+        out.push({ k: p, pais: p, etiqueta: `${p} · mensual, del 1 al fin de mes (paga el 5)${liq.parcial ? ' · a la fecha' : ''}`, advisors: lista, horas: lista.reduce((s, a) => s + a.total, 0), local: lista.reduce((s, a) => s + (a.valor?.total || 0), 0) })
       }
     }
     return out.filter(g => filtro === 'Todos' || g.pais === filtro)
@@ -303,6 +307,7 @@ export default function ConsolidadoPanel({ liq, cortes, bloqueoGrupo, loading, p
                   {(['POR_HORAS', 'SEMIPLANTA', 'PLANTA'] as const).map(t => { const n = g.advisors.filter(a => a.tipoContratacion === t).length; return n ? `${TIPO_LABEL[t]} ${n}` : null }).filter(Boolean).join(' · ')}
                 </td>
                 <td className="px-3 text-[11px] whitespace-nowrap">{(() => {
+                  if (g.k === 'COM') return <span className="text-gray-400">resumen del mes</span>
                   const corte = g.k === 'CO1' ? 'Q1' : g.k === 'CO2' ? 'Q2' : 'MES'
                   const ids = new Set(g.advisors.map(a => a.advisorId))
                   const cs = cortes.filter(c => c.corte === corte && ids.has(c.advisorId) && c.estado !== 'SIN_HORAS')

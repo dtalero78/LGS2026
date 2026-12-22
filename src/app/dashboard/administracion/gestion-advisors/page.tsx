@@ -115,7 +115,7 @@ export default function GestionAdvisorsPage() {
         <div className={completa ? 'fixed inset-0 z-[60] bg-gray-50 overflow-auto p-4 space-y-3' : 'space-y-4'}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Gestión Advisors</h1>
+              <h1 className="text-2xl font-bold text-gray-900">Gestión Horas Advisors</h1>
               <p className="text-sm text-gray-500">Liquidación de horas de advisors LGS y guías Kids: horas por semana y mes, ajustes, facturas, verificación y pago.</p>
             </div>
             {usaLiq && (
