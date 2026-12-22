@@ -159,6 +159,10 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
     const abierta = abiertas.has(k)
     const usd = usdDe(a)
     const cs = cortesDe(a)
+    // Colombia (quincenal): valor de cada quincena (corte exacto) además del total del mes.
+    const porQ = (a.cortes || []).filter(c => c.corte !== 'MES')
+    const verQ = !!a.valor && porQ.length > 1
+    const usdQ = (v: number | null) => (v !== null && a.valor && liq ? enTresMonedas(v, a.valor.moneda, liq.tipoCambio).USD : null)
     return (
       <Fragment key={k}>
         <tr className="border-b border-gray-100 hover:bg-sky-50/60">
@@ -206,11 +210,19 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
           {verValores && (
             <>
               <td className="text-right tabular-nums px-2 font-semibold text-sky-900 whitespace-nowrap">
+                {verQ && a.valor!.moneda !== 'USD' && porQ.map(c => (
+                  <div key={c.corte} className="text-[11px] font-normal text-gray-600">{CORTE_LABEL[c.corte]} · {fmtMoneda(c.valor, a.valor!.moneda)}</div>
+                ))}
                 {a.valor && a.valor.moneda !== 'USD' ? fmtMoneda(a.valor.total, a.valor.moneda) : '—'}
                 {a.valor?.faltanTarifas.length ? <div className="text-[10px] text-red-600 font-normal">falta tarifa {a.valor.faltanTarifas.join(', ')}</div> : null}
                 {a.tipoContratacion !== 'POR_HORAS' && a.valor && !a.valor.fijo ? <div className="text-[10px] text-amber-600 font-normal">sin valor fijo</div> : null}
               </td>
-              <td className="text-right tabular-nums px-2 text-sky-900 whitespace-nowrap">{fmtMoneda(usd, 'USD')}</td>
+              <td className="text-right tabular-nums px-2 text-sky-900 whitespace-nowrap">
+                {verQ && porQ.map(c => (
+                  <div key={c.corte} className="text-[11px] text-gray-600">{CORTE_LABEL[c.corte]} · {fmtMoneda(usdQ(c.valor), 'USD')}</div>
+                ))}
+                {fmtMoneda(usd, 'USD')}
+              </td>
             </>
           )}
           <td className="px-2 whitespace-nowrap">
@@ -235,11 +247,14 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
                       aria-label={`Horas OK ${a.nombre} ${CORTE_LABEL[c.corte]}`} className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600 disabled:opacity-60"
                       onChange={e => guardar(k, { accion: 'HORAS_OK', advisorId: a.advisorId, programa: a.programaLiq, corte: c.corte, ok: e.target.checked }, e.target.checked ? 'Horas marcadas OK' : 'Revisión retirada')} />
                     {cs.length > 1 ? CORTE_LABEL[c.corte] : 'OK'}
+                    {cs.length > 1 && <span className="ml-0.5 tabular-nums text-gray-700 font-semibold">· {fmtH(c.horas)} h</span>}
                   </label>
                 )
               })}
             </div>
           </td>
+          {/* Quincenal (Colombia): horas de todo el mes del advisor, al final de la fila. */}
+          <td className={`${num} font-bold text-sky-900 bg-sky-50 whitespace-nowrap`}>{cs.length > 1 ? `${fmtH(a.total)} h` : ''}</td>
         </tr>
         {abierta && semanas.map(s => {
           const w = a.semanas[s.n - 1]
@@ -253,7 +268,7 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
               <td className={num}>{fmtH(w.festivos)}</td>
               <td className={num}>{w.canceladas || '—'}</td>
               <td className={num}>{w.suspendidas || '—'}</td>
-              <td colSpan={verValores ? 5 : 3} />
+              <td colSpan={verValores ? 6 : 4} />
             </tr>
           )
         })}
@@ -286,6 +301,7 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
         )}
         <td className="px-2 text-[11px] whitespace-nowrap">{cs.length ? `${verificados}/${cs.length} verificados` : ''}</td>
         <td className="px-2 text-[11px] whitespace-nowrap">{lista.filter(revisado).length}/{lista.length} revisados</td>
+        <td className={`${num} font-bold whitespace-nowrap`}>{pais === 'Colombia' ? `${fmtH(s(a => a.total))} h` : ''}</td>
       </tr>
     )
   }
@@ -308,6 +324,7 @@ export default function DetalleAdvisorsPanel({ liq, cortes, loading, puedeExport
       )}
       <th className="px-2 text-left">Estado</th>
       <th className="px-2 text-left">Horas OK</th>
+      <th className="px-2 text-right text-sky-900 bg-sky-50 whitespace-nowrap" title="Horas del mes de cada advisor (suma de las dos quincenas)">{pais === 'Colombia' ? 'Total mes h' : ''}</th>
     </tr>
   )
 
