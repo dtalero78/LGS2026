@@ -1688,6 +1688,13 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     name: 'Pestaña "Tarifas" · LECTOR',
     description: 'Ver la tabla de tarifas (solo lectura)',
   },
+  {
+    code: AdministracionPermission.PAGO_PAIS,
+    module: Module.ADMINISTRACION,
+    section: 'Gestión Advisors',
+    name: 'Pestaña "Pago por país" · LECTOR',
+    description: 'Ver el costo de la operación por horas, lo que se paga a cada grupo y lo que le corresponde pagar a Chile, Colombia y Ecuador (los valores además exigen "Columna: valores y compensación")',
+  },
 ];
 
 // ============================================================================

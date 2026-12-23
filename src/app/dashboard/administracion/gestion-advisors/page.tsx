@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChartPieIcon, TableCellsIcon, UserGroupIcon, CurrencyDollarIcon, ChevronLeftIcon, ChevronRightIcon, ArrowPathIcon, ArrowUturnLeftIcon } from '@heroicons/react/24/outline'
+import { ChartPieIcon, GlobeAmericasIcon, TableCellsIcon, UserGroupIcon, CurrencyDollarIcon, ChevronLeftIcon, ChevronRightIcon, ArrowPathIcon, ArrowUturnLeftIcon } from '@heroicons/react/24/outline'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { PermissionGuard } from '@/components/permissions'
 import { AdministracionPermission } from '@/types/permissions'
@@ -23,10 +23,11 @@ import TarifasPanel from '@/components/administracion/TarifasPanel'
 import AdvisorsPagoPanel from '@/components/administracion/AdvisorsPagoPanel'
 import DetalleAdvisorsPanel from '@/components/administracion/DetalleAdvisorsPanel'
 import ConsolidadoPanel from '@/components/administracion/ConsolidadoPanel'
+import PagoPaisPanel from '@/components/administracion/PagoPaisPanel'
 import { type Liquidacion, type CorteInfo, MESES, etiquetaPeriodo, corrPeriodo } from '@/components/administracion/liquidacion-tipos'
 import { useSession } from 'next-auth/react'
 
-type Tab = 'consolidado' | 'detalle' | 'advisors' | 'tarifas'
+type Tab = 'consolidado' | 'detalle' | 'pagopais' | 'advisors' | 'tarifas'
 
 export default function GestionAdvisorsPage() {
   const { hasPermission } = usePermissions()
@@ -38,6 +39,7 @@ export default function GestionAdvisorsPage() {
   const edDetalle = hasPermission(P.DETALLE_EDITAR)
   const verConsolidado = edConsolidado || hasPermission(P.CONSOLIDADO_VER)
   const verDetalle = edDetalle || hasPermission(P.DETALLE_VER)
+  const verPagoPais = hasPermission(P.PAGO_PAIS)
   const verAdvisors = puedeFicha || hasPermission(P.ADVISORS_VER)
   const puedeExportar = hasPermission(AdministracionPermission.CONSOLIDADO_EXPORTAR)
   const puedeImprimir = hasPermission(AdministracionPermission.CONSOLIDADO_IMPRIMIR)
@@ -82,7 +84,7 @@ export default function GestionAdvisorsPage() {
       setLoading(false)
     }
   }, [periodo])
-  const usaLiq = tab === 'consolidado' || tab === 'detalle'
+  const usaLiq = tab === 'consolidado' || tab === 'detalle' || tab === 'pagopais'
   useEffect(() => { if (usaLiq && liq?.periodo !== periodo) cargar() }, [usaLiq, periodo, liq?.periodo, cargar])
 
   // Detalle Advisors se muestra como hoja a pantalla completa (igual que el Libro de
@@ -99,6 +101,7 @@ export default function GestionAdvisorsPage() {
   const tabs: [Tab, string, any][] = [
     ...(verConsolidado ? [['consolidado', 'Consolidado', ChartPieIcon] as [Tab, string, any]] : []),
     ...(verDetalle ? [['detalle', 'Detalle Advisors', TableCellsIcon] as [Tab, string, any]] : []),
+    ...(verPagoPais ? [['pagopais', 'Pago por país', GlobeAmericasIcon] as [Tab, string, any]] : []),
     ...(verAdvisors ? [['advisors', 'Advisors', UserGroupIcon] as [Tab, string, any]] : []),
     ...(verTarifas ? [['tarifas', 'Tarifas', CurrencyDollarIcon] as [Tab, string, any]] : []),
   ]
@@ -164,6 +167,7 @@ export default function GestionAdvisorsPage() {
           )}
           {tab === 'detalle' && verDetalle && <DetalleAdvisorsPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} loading={loading} puedeExportar={puedeExportar} permisos={permisos} onCambio={cargar}
             abrirAdvisorId={abrirAdvisorId} onAbierto={() => setAbrirAdvisorId(null)} />}
+          {tab === 'pagopais' && verPagoPais && <PagoPaisPanel liq={liq?.periodo === periodo ? liq : null} cortes={cortes} loading={loading} puedeExportar={puedeExportar} />}
           {tab === 'advisors' && verAdvisors && <AdvisorsPagoPanel puedeEditar={puedeFicha} />}
           {tab === 'tarifas' && verTarifas && <TarifasPanel puedeEditar={puedeTarifas} />}
         </div>
